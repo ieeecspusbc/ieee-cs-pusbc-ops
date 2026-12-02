@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+:root {
+  --cs-primary: #f39c12;
+  --cs-secondary: #e67e22;
+  --cs-slate: #2c3e50;
+  --cs-slate-light: #34495e;
+  --ieee-blue: #0066cc;
+  --ieee-blue-dark: #004499;
+  --canvas: #f8f9fb;
+  --surface: #ffffff;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--canvas);
+    color: var(--cs-slate);
+  }
+}
+
+.cs-gradient {
+  background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+}
+
+.cs-gradient-text {
+  background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.cs-slate-gradient {
+  background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+}
+
+.cs-card {
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid rgba(44, 62, 80, 0.08);
+  box-shadow: 0 10px 28px rgba(44, 62, 80, 0.05);
+}
+
+.cs-card-accent {
+  position: relative;
+  overflow: hidden;
+}
+
+.cs-card-accent::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);
+}
+
+.btn-cs-primary {
+  background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+  color: #ffffff;
+  font-weight: 600;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.btn-cs-primary:hover {
+  box-shadow: 0 8px 22px rgba(243, 156, 18, 0.38);
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+}
+
+.btn-cs-primary:active {
+  transform: translateY(0);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(44, 62, 80, 0.2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 156, 18, 0.6);
+}
