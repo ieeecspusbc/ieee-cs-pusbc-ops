@@ -52,19 +52,19 @@ Use these **exact standardized names** across all 4 free platforms so every conf
 
 ---
 
-## Step 3: Set Up Cloudflare Pages (Free Tier — Unlimited Bandwidth)
+## Step 3: Set Up Cloudflare Workers Static Assets (Free Tier — Unlimited Bandwidth)
 
 1. Log in at **[dash.cloudflare.com](https://dash.cloudflare.com)**.
-2. Copy your **Account ID** (visible on the right sidebar of the Workers & Pages overview page) → save as `CLOUDFLARE_ACCOUNT_ID`.
-3. Create the empty Pages project once via **Workers & Pages → Create → Pages → Direct Upload**:
-   - **Project name:** `ieee-cs-pusbc-ops` *(must match `.github/workflows/deploy.yml`)*
-   - *(Tip: You can upload your local `dist/` folder once here, or let GitHub Actions create the first deployment automatically on your first push!)*
-4. Create an API Token for GitHub Actions CI/CD:
-   - Go to **My Profile (top right) → API Tokens → Create Token → Custom Token**:
-     - **Token name:** `github-ci-ieee-cs-pusbc-ops`
-     - **Permissions:** `Account` → `Cloudflare Pages` → `Edit`
-   - Click **Create Token** and copy it → save as `CLOUDFLARE_API_TOKEN`.
-5. *(Optional Custom Domain)* Inside your `ieee-cs-pusbc-ops` Pages project → **Custom domains → Set up a custom domain** → enter `cs-ops.ieeepusb.org` and add the CNAME record shown in your `ieeepusb.org` DNS panel.
+2. Go to **Workers & Pages → Create → Continue with Git** and connect your **`ieee-cs-pusbc-ops`** repository:
+   - **Project / Worker Name:** `ieee-cs-pusbc-ops`
+   - **Build command:** `npm run build`
+   - **Deploy command:** `npx wrangler deploy` *(uses `wrangler.jsonc` in repo root with native SPA routing)*
+3. Under **Settings → Build → Variables and secrets**, add these **4 build environment variables**:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_CLOUDINARY_CLOUD_NAME`
+   - `VITE_CLOUDINARY_UPLOAD_PRESET` (`cs_pusbc_unsigned`)
+4. *(Optional Custom Domain)* Under **Settings → Domains & Routes → Add → Custom domain**, bind `cs-ops.ieeepusb.org` with free automatic SSL.
 
 ---
 
