@@ -1,6 +1,6 @@
 # IEEE CS PUSBC — Chapter Studio
 
-A minimal, creative **2-Login Operations Workspace (PWA)** built for **IEEE Computer Society Premier University Student Branch Chapter (`IEEE CS PUSBC`)** — running 100% free on **Supabase + Cloudflare Workers Static Assets + Cloudinary**.
+A minimal, creative **2-Login Operations Workspace (PWA)** built for **IEEE Computer Society Premier University Student Branch Chapter (`IEEE CS PUSBC`)** — running 100% free on **Supabase + Vercel + Cloudinary**.
 
 ## Strictly 2 Private Logins (No Public Registration)
 - **Chair / Admin:** Full access to Daily Updates, Meeting Minutes, Mail Analyzer & Templates, Official Pad PDF Reports, and Treasurer Ledger.
