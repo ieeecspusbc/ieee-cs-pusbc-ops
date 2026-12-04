@@ -262,6 +262,7 @@ drop policy if exists "chapter_files_member_update" on storage.objects;
 create policy "chapter_files_member_update" on storage.objects
   for update using (bucket_id = 'chapter-files' and public.is_logged_in_member());
 
+-- 6B. Realtime Publication
 do $$
 declare
   tbl text;
@@ -280,3 +281,27 @@ begin
     end;
   end loop;
 end $$;
+
+-- 7. Explicit PostgreSQL Role Grants (Fixes "permission denied for table ...")
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on
+  public.app_accounts,
+  public.daily_updates,
+  public.events,
+  public.meetings,
+  public.mail_entries,
+  public.pad_reports,
+  public.transactions
+to authenticated;
+
+grant usage, select on all sequences in schema public to authenticated;
+
+grant execute on function public.current_account_type() to authenticated;
+grant execute on function public.is_admin_login() to authenticated;
+grant execute on function public.is_logged_in_member() to authenticated;
+grant execute on function public.ping_keepalive() to anon, authenticated;
+
+-- Reload PostgREST schema cache so Supabase API sees the new tables immediately
+notify pgrst, 'reload schema';
+

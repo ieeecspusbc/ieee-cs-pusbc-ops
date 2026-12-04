@@ -174,3 +174,19 @@ begin
     end;
   end loop;
 end $$;
+
+-- EXPLICIT POSTGRESQL GRANTS FOR SUPABASE AUTHENTICATED ROLE
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.app_accounts,
+  public.daily_updates,
+  public.events,
+  public.meetings,
+  public.mail_entries,
+  public.pad_reports,
+  public.transactions
+to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.ping_keepalive() to anon, authenticated;
+notify pgrst, 'reload schema';
+
