@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { OpsProvider, useOps } from './context/OpsContext';
@@ -17,15 +17,15 @@ const WorkspaceRouter: React.FC = () => {
   const { mode, loading, session } = useOps();
   const [activeTab, setActiveTab] = useState<AppTab>('today');
   const [padDraft, setPadDraft] = useState<DraftPad | null>(null);
+  const lastAccountKey = useRef<string | null>(null);
 
-  // Land Treasurer straight on Ledger when switching or logging in
+  // Land Treasurer straight on Ledger ONLY when account changes (never on tab focus)
   useEffect(() => {
-    if (session?.accountType === 'treasurer') {
-      setActiveTab('ledger');
-    } else if (session?.accountType === 'admin') {
-      setActiveTab('today');
-    }
-  }, [session?.accountType]);
+    const key = session ? `${session.email}:${session.accountType}` : null;
+    if (!key || lastAccountKey.current === key) return;
+    lastAccountKey.current = key;
+    setActiveTab(session?.accountType === 'treasurer' ? 'ledger' : 'today');
+  }, [session]);
 
   if (loading) {
     return (

@@ -28,6 +28,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
     session,
     isAdmin,
     syncing,
+    dbError,
     refreshLiveData,
     switchDemoAccount,
     signOut,
@@ -227,7 +228,14 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">{children}</main>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {dbError && (
+          <div className="mb-5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
+            <strong>Database Sync Notice:</strong> {dbError}
+          </div>
+        )}
+        {children}
+      </main>
 
       {/* Institutional Official Logos Footer */}
       <footer className="border-t border-slate-200/70 bg-white/75 mt-8">

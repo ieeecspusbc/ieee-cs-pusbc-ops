@@ -32,6 +32,7 @@ interface OpsContextValue extends WorkspaceStoreData {
   mode: 'live' | 'demo';
   loading: boolean;
   syncing: boolean;
+  dbError: string | null;
   session: ActiveSession | null;
   isAdmin: boolean;
   toast: string | null;
@@ -110,8 +111,10 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [liveSession, setLiveSession] = useState<ActiveSession | null>(null);
   const [loading, setLoading] = useState<boolean>(mode === 'live');
   const [syncing, setSyncing] = useState<boolean>(false);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const realtimeTimer = useRef<number | null>(null);
+  const loadedEmailRef = useRef<string | null>(null);
 
   const notify = useCallback((msg: string) => setToast(msg), []);
 
@@ -175,19 +178,38 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             (fallbackType === 'treasurer' ? 'Treasurer' : 'Chair / Admin'),
         });
 
-        const transactions = ((txRes.data as Transaction[]) || []).map((tx) => ({
-          ...tx,
-          amount_bdt: Number(tx.amount_bdt) || 0,
+        const transactions = !txRes.error && txRes.data
+          ? (txRes.data as Transaction[]).map((tx) => ({
+              ...tx,
+              amount_bdt: Number(tx.amount_bdt) || 0,
+            }))
+          : null;
+
+        const failedTables: string[] = [];
+        if (updRes.error) failedTables.push(`daily_updates (${updRes.error.message})`);
+        if (evRes.error) failedTables.push(`events (${evRes.error.message})`);
+        if (mtgRes.error) failedTables.push(`meetings (${mtgRes.error.message})`);
+        if (mailRes.error) failedTables.push(`mail_entries (${mailRes.error.message})`);
+        if (repRes.error) failedTables.push(`pad_reports (${repRes.error.message})`);
+        if (txRes.error) failedTables.push(`transactions (${txRes.error.message})`);
+
+        setDbError(
+          failedTables.length > 0
+            ? `Database schema mismatch on: ${failedTables.join(' · ')}. Run supabase/fix_and_reset_tables.sql in Supabase SQL Editor.`
+            : null
+        );
+
+        // Only overwrite each table when its query succeeded — never wipe data on transient error
+        setData((prev) => ({
+          updates: !updRes.error && updRes.data ? (updRes.data as DailyUpdate[]) : prev.updates,
+          events: !evRes.error && evRes.data ? (evRes.data as ChapterEvent[]) : prev.events,
+          meetings: !mtgRes.error && mtgRes.data ? (mtgRes.data as Meeting[]) : prev.meetings,
+          mails: !mailRes.error && mailRes.data ? (mailRes.data as MailEntry[]) : prev.mails,
+          reports: !repRes.error && repRes.data ? (repRes.data as PadReport[]) : prev.reports,
+          transactions: transactions !== null ? transactions : prev.transactions,
         }));
 
-        setData({
-          updates: (updRes.data as DailyUpdate[]) || [],
-          events: (evRes.data as ChapterEvent[]) || [],
-          meetings: (mtgRes.data as Meeting[]) || [],
-          mails: (mailRes.data as MailEntry[]) || [],
-          reports: (repRes.data as PadReport[]) || [],
-          transactions,
-        });
+        loadedEmailRef.current = userEmail;
       } catch {
         notify('Could not sync Supabase workspace');
       } finally {
@@ -209,21 +231,33 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (mode !== 'live' || !supabase) return;
     supabase.auth.getSession().then(({ data: s }) => {
       const email = s.session?.user?.email;
-      if (email) fetchLiveData(email);
-      else {
+      if (email) {
+        fetchLiveData(email, loadedEmailRef.current === email);
+      } else {
+        loadedEmailRef.current = null;
         setLiveSession(null);
         setLoading(false);
       }
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_ev, s) => {
-      const email = s?.user?.email;
-      if (email) fetchLiveData(email);
-      else {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Ignore tab-focus token refreshes so switching browser tabs NEVER reloads the UI
+      if (event === 'TOKEN_REFRESHED') return;
+
+      if (event === 'SIGNED_OUT' || !s?.user?.email) {
+        loadedEmailRef.current = null;
         setLiveSession(null);
         setData(EMPTY_DATA);
+        setDbError(null);
         setLoading(false);
+        return;
       }
+
+      const email = s.user.email;
+      // Supabase re-emits SIGNED_IN on window focus; skip reload if already loaded for this user
+      if (loadedEmailRef.current === email) return;
+
+      fetchLiveData(email, false);
     });
     return () => sub.subscription.unsubscribe();
   }, [mode, fetchLiveData]);
@@ -252,8 +286,8 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const syncWrite = (p: PromiseLike<{ error: { message: string } | null }>) => {
     p.then(({ error }) => {
       if (error) {
-        notify(`Sync error: ${error.message}`);
-        if (liveSession?.email) fetchLiveData(liveSession.email, true);
+        setDbError(`Save failed: ${error.message}`);
+        notify(`Save failed: ${error.message}`);
       }
     });
   };
@@ -493,6 +527,7 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         mode,
         loading,
         syncing,
+        dbError,
         session,
         isAdmin,
         toast,
