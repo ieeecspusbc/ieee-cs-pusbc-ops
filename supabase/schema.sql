@@ -65,7 +65,7 @@ create table if not exists public.pad_reports (
   doc_type text not null default 'event_report' check (
     doc_type in ('event_report', 'official_letter', 'notice', 'financial_report', 'meeting_minutes')
   ),
-  ref_no text not null,
+  ref_no text not null default '',
   doc_date date not null default current_date,
   title text not null,
   recipient_block text default '',
@@ -74,6 +74,29 @@ create table if not exists public.pad_reports (
   meta jsonb not null default '{}'::jsonb,
   signatory_name text not null default 'Sayeed Ibne Saif',
   signatory_title text not null default 'Chairperson, IEEE CS PUSBC',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 5B. CHAPTER EVENTS & INITIATIVES
+create table if not exists public.events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default 'workshop' check (
+    category in ('bootcamp', 'workshop', 'seminar', 'competition', 'bpc_grant', 'other')
+  ),
+  status text not null default 'upcoming' check (status in ('upcoming', 'ongoing', 'completed')),
+  start_date date not null default current_date,
+  end_date date,
+  event_time text default '',
+  venue text default 'Academic Building #4, Premier University',
+  speakers text default '',
+  ieee_attendees text default '',
+  non_ieee_attendees text default '',
+  microsite_url text default '',
+  form_url text default '',
+  description text default '',
+  highlights text default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -140,6 +163,7 @@ begin
   foreach tbl in array array[
     'daily_updates',
     'meetings',
+    'events',
     'mail_entries',
     'pad_reports',
     'transactions'

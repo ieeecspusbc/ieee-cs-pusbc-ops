@@ -30,6 +30,7 @@ alter table public.daily_updates enable row level security;
 alter table public.meetings enable row level security;
 alter table public.mail_entries enable row level security;
 alter table public.pad_reports enable row level security;
+alter table public.events enable row level security;
 alter table public.transactions enable row level security;
 
 -- APP ACCOUNTS
@@ -80,6 +81,19 @@ create policy "reports_admin_write" on public.pad_reports
 drop policy if exists "reports_treasurer_finance" on public.pad_reports;
 create policy "reports_treasurer_finance" on public.pad_reports
   for insert with check (public.is_logged_in_member() and doc_type = 'financial_report');
+
+drop policy if exists "reports_treasurer_finance_update" on public.pad_reports;
+create policy "reports_treasurer_finance_update" on public.pad_reports
+  for update using (public.is_logged_in_member() and doc_type = 'financial_report');
+
+-- EVENTS (Admin edits; Treasurer reads)
+drop policy if exists "events_read" on public.events;
+create policy "events_read" on public.events
+  for select using (public.is_logged_in_member());
+
+drop policy if exists "events_admin_write" on public.events;
+create policy "events_admin_write" on public.events
+  for all using (public.is_admin_login());
 
 -- TRANSACTIONS (Both Admin & Treasurer have full create/update/delete access)
 drop policy if exists "tx_all_members" on public.transactions;

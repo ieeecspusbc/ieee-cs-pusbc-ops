@@ -1,7 +1,15 @@
-import type { DailyUpdate, MailEntry, Meeting, PadReport, Transaction } from '../types';
+import type {
+  ChapterEvent,
+  DailyUpdate,
+  MailEntry,
+  Meeting,
+  PadReport,
+  Transaction,
+} from '../types';
 
 export interface WorkspaceStoreData {
   updates: DailyUpdate[];
+  events: ChapterEvent[];
   meetings: Meeting[];
   mails: MailEntry[];
   reports: PadReport[];
@@ -55,6 +63,71 @@ export const INITIAL_DEMO_DATA: WorkspaceStoreData = {
       due_date: '2026-12-05',
       author_name: 'Sayeed Ibne Saif (Chair)',
       created_at: '2026-12-04T11:00:00+06:00',
+    },
+  ],
+
+  events: [
+    {
+      id: 'ev-1',
+      title: 'AI/ML Bootcamp 2026',
+      category: 'bootcamp',
+      status: 'ongoing',
+      start_date: '2026-12-04',
+      end_date: '2026-12-26',
+      event_time: '8:00 PM (Online) / 3:00 PM (Lab)',
+      venue: 'Academic Building #4, CSE Lab 2 & Google Meet',
+      speakers: 'Sayeed Ibne Saif, Kingshuk Dhar & CS Mentors',
+      ieee_attendees: '18',
+      non_ieee_attendees: '22',
+      microsite_url: 'https://aimlbootcamp2026.vercel.app',
+      form_url: 'https://forms.gle/6w4sdLNp1fKX3Ziv6',
+      description:
+        '8-Session Hands-on Research Bootcamp (3 Online + 5 In-Person) covering Python, Data Analysis, Supervised ML, Model Evaluation, and Streamlit/GitHub deployment for Premier University engineering students.',
+      highlights:
+        '• 40 shortlisted participants confirmed and onboarded into cohort roster.\n• Endorsement Reel with Registrar Mohammad Iftekhar Monir crossed 900+ organic views.\n• Dedicated Vercel microsite and GitHub project pipeline launched.',
+      created_at: '2026-11-08T18:00:00+06:00',
+      updated_at: '2026-12-04T12:00:00+06:00',
+    },
+    {
+      id: 'ev-2',
+      title: 'BPC 2026 Khagrachari',
+      category: 'bpc_grant',
+      status: 'upcoming',
+      start_date: '2027-01-15',
+      end_date: '2027-06-30',
+      event_time: 'Full-Day Program',
+      venue: 'Khagrachari Hill District, Chattogram Division',
+      speakers: 'IEEE CS PUSBC BPC Project Team & Advisors',
+      ieee_attendees: '12',
+      non_ieee_attendees: '50',
+      microsite_url: 'https://ieeepusb.org/cs',
+      form_url: '',
+      description:
+        'IEEE Computer Society Broadening Participation in Computing (BPC) 2026 Grant project establishing a solar-powered digital learning facility for 50+ minority youth in Khagrachari aligned with Three-Zero sustainability.',
+      highlights:
+        '• Officially approved under IEEE CS BPC 2026 Projects.\n• Tranche 1 funding (৳180,000) ring-fenced in Treasurer Ledger.\n• Supported by VC Prof. S M Nasrul Quadir, Registrar, Counsellor & Advisor.',
+      created_at: '2026-11-26T16:00:00+06:00',
+      updated_at: '2026-12-01T14:00:00+06:00',
+    },
+    {
+      id: 'ev-3',
+      title: 'Grow as a Leader with IEEE',
+      category: 'seminar',
+      status: 'completed',
+      start_date: '2026-10-12',
+      end_date: '2026-10-12',
+      event_time: '8:30 PM',
+      venue: 'Online (Zoom & YouTube Live)',
+      speakers: 'IEEE Bangladesh Section & PU SB Leaders',
+      ieee_attendees: '32',
+      non_ieee_attendees: '45',
+      microsite_url: 'https://youtube.com/@IEEECSPremierUniversitySBC',
+      form_url: '',
+      description:
+        'Interactive IEEE leadership webinar focused on student volunteering, technical chapter growth, and global IEEE Computer Society benefits.',
+      highlights: '• Full session recording published on official YouTube channel.',
+      created_at: '2026-10-10T10:00:00+06:00',
+      updated_at: '2026-10-13T12:00:00+06:00',
     },
   ],
 
@@ -188,7 +261,7 @@ Chairperson, IEEE CS PUSBC`,
     {
       id: 'rep-1',
       doc_type: 'event_report',
-      ref_no: 'IEEE-CS-PUSBC/2026/014',
+      ref_no: '',
       doc_date: '2026-12-04',
       title: 'AI/ML Bootcamp 2026 — Phase 1 Launch & Readiness Report',
       recipient_block: 'To,\nThe Counsellor & Advisor\nIEEE Computer Society Premier University Student Branch Chapter',

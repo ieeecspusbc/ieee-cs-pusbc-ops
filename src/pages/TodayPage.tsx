@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import {
   ArrowUpRight,
+  CalendarDays,
   CheckCircle2,
   Circle,
   Copy,
   FileText,
   Globe,
-  Mail,
   NotebookPen,
   Pin,
   Plus,
@@ -36,8 +36,8 @@ export const TodayPage: React.FC<{ onNavigate: (tab: AppTab) => void }> = ({ onN
     session,
     isAdmin,
     updates,
+    events,
     meetings,
-    mails,
     reports,
     transactions,
     addUpdate,
@@ -124,11 +124,19 @@ export const TodayPage: React.FC<{ onNavigate: (tab: AppTab) => void }> = ({ onN
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <button
+              onClick={() => onNavigate('events')}
+              className="btn-cs px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <CalendarDays className="w-3.5 h-3.5" /> Create Event
+            </button>
+          )}
           <button
             onClick={() => onNavigate('reports')}
-            className="btn-cs px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#f39c12] text-xs font-semibold text-[#1c2430] flex items-center gap-1.5 cursor-pointer"
           >
-            <FileText className="w-3.5 h-3.5" /> Official Pad PDF
+            <FileText className="w-3.5 h-3.5 text-[#e67e22]" /> Official Pad PDF
           </button>
           <button
             onClick={() => onNavigate('ledger')}
@@ -172,17 +180,19 @@ export const TodayPage: React.FC<{ onNavigate: (tab: AppTab) => void }> = ({ onN
         </button>
 
         <button
-          onClick={() => onNavigate('mail')}
+          onClick={() => onNavigate('events')}
           className="min-card p-4 text-left hover:border-[#f39c12]/70 transition cursor-pointer"
         >
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>Mail Templates</span>
-            <Mail className="w-4 h-4 text-blue-600" />
+            <span>Chapter Events</span>
+            <CalendarDays className="w-4 h-4 text-blue-600" />
           </div>
           <p className="text-xl sm:text-2xl font-extrabold text-[#1c2430] mt-1.5 tabular-nums">
-            {mails.filter((m) => m.kind === 'template').length}
+            {events.length}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{mails.length} saved mails total</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            {events.filter((e) => e.status !== 'completed').length} active / upcoming
+          </p>
         </button>
 
         <button
@@ -209,7 +219,8 @@ export const TodayPage: React.FC<{ onNavigate: (tab: AppTab) => void }> = ({ onN
             </span>
             <h2 className="text-base sm:text-lg font-bold">{latestMeeting.title}</h2>
             <p className="text-xs text-slate-300">
-              {latestMeeting.decisions.length} decisions logged · {latestMeeting.ref_no}
+              {latestMeeting.decisions.length} decisions logged · {latestMeeting.attendees.length}{' '}
+              attendees
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">

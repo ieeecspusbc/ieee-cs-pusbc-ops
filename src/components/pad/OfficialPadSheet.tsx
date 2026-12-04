@@ -2,109 +2,10 @@ import React from 'react';
 import { formatBdt, formatShortDate } from '../../lib/whatsappFormat';
 import type { PadReport } from '../../types';
 
-/** Inline crisp vector IEEE CS PUSBC logo mark (zero CORS issues during PDF download) */
-const IeeeCsLogoSvg: React.FC<{ className?: string }> = ({ className = 'w-full h-auto' }) => (
-  <svg viewBox="0 0 282 90" xmlns="http://www.w3.org/2000/svg" className={className}>
-    <rect x="2" y="2" width="166" height="52" fill="#ffffff" stroke="#111111" strokeWidth="3.5" />
-    <rect x="8" y="8" width="154" height="40" fill="#111111" />
-    <text
-      x="85"
-      y="40"
-      textAnchor="middle"
-      fontFamily="Georgia, 'Times New Roman', serif"
-      fontWeight="700"
-      fontSize="35"
-      fill="#ffffff"
-      letterSpacing="2"
-    >
-      IEEE
-    </text>
-    {/* CS Orange Circular Emblem */}
-    <circle cx="215" cy="28" r="24" fill="#f39c12" />
-    <path
-      d="M215 10 C225 10 232 18 232 28 C232 38 225 46 215 46 C205 46 198 38 198 28 C198 18 205 10 215 10 Z"
-      fill="none"
-      stroke="#ffffff"
-      strokeWidth="3.2"
-    />
-    <path d="M215 10 L215 46" stroke="#ffffff" strokeWidth="3.2" />
-    <circle cx="215" cy="28" r="5" fill="#ffffff" />
-    {/* Bottom Chapter Lockup */}
-    <text
-      x="2"
-      y="70"
-      fontFamily="Arial, Helvetica, sans-serif"
-      fontWeight="800"
-      fontSize="11.2"
-      fill="#111111"
-      letterSpacing="0.4"
-    >
-      COMPUTER
-    </text>
-    <text
-      x="2"
-      y="83"
-      fontFamily="Arial, Helvetica, sans-serif"
-      fontWeight="800"
-      fontSize="11.2"
-      fill="#111111"
-      letterSpacing="0.4"
-    >
-      SOCIETY
-    </text>
-    <line x1="76" y1="60" x2="76" y2="84" stroke="#111111" strokeWidth="1.8" />
-    <line x1="81" y1="60" x2="81" y2="84" stroke="#111111" strokeWidth="1.8" />
-    <text
-      x="88"
-      y="70"
-      fontFamily="Arial, Helvetica, sans-serif"
-      fontWeight="800"
-      fontSize="10.8"
-      fill="#111111"
-      letterSpacing="0.3"
-    >
-      PREMIER UNIVERSITY
-    </text>
-    <text
-      x="88"
-      y="83"
-      fontFamily="Arial, Helvetica, sans-serif"
-      fontWeight="800"
-      fontSize="10.8"
-      fill="#111111"
-      letterSpacing="0.3"
-    >
-      STUDENT BRANCH CHAPTER
-    </text>
-  </svg>
-);
-
-/** Inline crisp Premier University Emblem for bottom-right footer */
-const PremierUnivCrestSvg: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" className={className}>
-    <circle cx="40" cy="40" r="36" fill="#e8f5e9" stroke="#2e7d32" strokeWidth="2.5" />
-    <circle cx="40" cy="40" r="28" fill="#ffffff" stroke="#1565c0" strokeWidth="2" />
-    <polygon points="40,16 58,32 52,54 28,54 22,32" fill="#1565c0" opacity="0.9" />
-    <text
-      x="40"
-      y="43"
-      textAnchor="middle"
-      fontFamily="Georgia, serif"
-      fontWeight="700"
-      fontSize="16"
-      fill="#ffffff"
-    >
-      PU
-    </text>
-    <path d="M18 58 Q40 70 62 58" fill="none" stroke="#2e7d32" strokeWidth="3.5" />
-  </svg>
-);
-
 interface OfficialPadSheetProps {
   report: Pick<
     PadReport,
     | 'doc_type'
-    | 'ref_no'
     | 'doc_date'
     | 'title'
     | 'recipient_block'
@@ -119,7 +20,8 @@ interface OfficialPadSheetProps {
 
 /**
  * Exact A4 (794x1123px) replica of the IEEE CS PUSBC Official Letterhead Pad.
- * Uses pure hex colors and inline SVGs for razor-sharp PDF export & print output.
+ * Uses the user's official local logos (/logos/ieee-cs-pusbc.png & /logos/premier-university.jpg)
+ * with zero Ref line and zero generator watermark text.
  */
 export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padRef }) => {
   const tableRows = report.meta?.table_rows || [];
@@ -148,19 +50,25 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
         boxSizing: 'border-box',
       }}
     >
-      {/* Center Subtle Watermark (matches uploaded official pad) */}
+      {/* Center Subtle Official Watermark */}
       <div
         style={{
           position: 'absolute',
-          top: '390px',
-          left: '110px',
-          right: '110px',
+          top: '335px',
+          left: '130px',
+          right: '130px',
           opacity: 0.055,
           pointerEvents: 'none',
           zIndex: 0,
+          display: 'flex',
+          justifyContent: 'center',
         }}
       >
-        <IeeeCsLogoSvg />
+        <img
+          src="/logos/ieee-cs-pusbc.png"
+          alt=""
+          style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
+        />
       </div>
 
       {/* TOP OFFICIAL HEADER */}
@@ -170,13 +78,23 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '34px 44px 18px 44px',
+            padding: '28px 44px 14px 44px',
             gap: '16px',
           }}
         >
-          {/* Left Logo */}
-          <div style={{ width: '164px', flexShrink: 0 }}>
-            <IeeeCsLogoSvg />
+          {/* Left Official IEEE CS PUSBC Logo */}
+          <div style={{ width: '178px', height: '74px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <img
+              src="/logos/ieee-cs-pusbc.png"
+              alt="IEEE CS PUSBC"
+              style={{
+                width: '100%',
+                height: 'auto',
+                objectFit: 'contain',
+                transform: 'scale(1.35)',
+                transformOrigin: 'center center',
+              }}
+            />
           </div>
 
           {/* Center Chapter Title */}
@@ -240,32 +158,27 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
           position: 'relative',
           zIndex: 1,
           flex: 1,
-          padding: '28px 54px 20px 54px',
+          padding: '26px 54px 20px 54px',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        {/* Ref No & Date Row */}
+        {/* Clean Date Row (No Ref No.) */}
         <div
           style={{
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'flex-end',
             fontSize: '11.5px',
             color: '#2c3e50',
-            marginBottom: '20px',
-            borderBottom: '1px dashed #e2e8f0',
-            paddingBottom: '8px',
+            marginBottom: '18px',
           }}
         >
-          <div>
-            <strong>Ref:</strong> {report.ref_no || 'IEEE-CS-PUSBC/2026/001'}
-          </div>
           <div>
             <strong>Date:</strong> {formatShortDate(report.doc_date || new Date().toISOString())}
           </div>
         </div>
 
-        {/* Optional Recipient Block (Official Letters / Reports) */}
+        {/* Optional Recipient Block */}
         {report.recipient_block?.trim() && (
           <div
             style={{
@@ -357,7 +270,7 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
           {report.body || 'Start typing your report, meeting minutes, or official notice...'}
         </div>
 
-        {/* Auto-Generated Financial Ledger Table (when doc_type is financial_report) */}
+        {/* Auto-Generated Financial Ledger Table */}
         {tableRows.length > 0 && (
           <div style={{ marginBottom: '20px' }}>
             <table
@@ -427,17 +340,17 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
           </div>
         )}
 
-        {/* Signature Block */}
+        {/* Clean Signature Block (No Generator Watermark Text) */}
         <div
           style={{
             marginTop: 'auto',
             paddingTop: '28px',
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'flex-start',
             alignItems: 'flex-end',
           }}
         >
-          <div style={{ minWidth: '220px' }}>
+          <div style={{ minWidth: '230px' }}>
             <div
               style={{
                 borderTop: '1px solid #334155',
@@ -455,20 +368,10 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
               </div>
             </div>
           </div>
-
-          <div
-            style={{
-              fontSize: '10px',
-              color: '#94a3b8',
-              fontStyle: 'italic',
-            }}
-          >
-            Generated via IEEE CS PUSBC Official Pad Studio
-          </div>
         </div>
       </div>
 
-      {/* BOTTOM OFFICIAL FOOTER (Exact match to uploaded PDF) */}
+      {/* BOTTOM OFFICIAL FOOTER (Uses Real Uploaded Official Logos) */}
       <div style={{ position: 'relative', zIndex: 1, paddingBottom: '26px' }}>
         <div
           style={{
@@ -479,9 +382,23 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
             padding: '0 44px 8px 44px',
           }}
         >
-          <PremierUnivCrestSvg className="w-11 h-11" />
-          <div style={{ width: '98px' }}>
-            <IeeeCsLogoSvg />
+          <img
+            src="/logos/premier-university.jpg"
+            alt="Premier University"
+            style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
+          />
+          <div style={{ width: '116px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <img
+              src="/logos/ieee-cs-pusbc.png"
+              alt="IEEE CS PUSBC"
+              style={{
+                width: '100%',
+                height: 'auto',
+                objectFit: 'contain',
+                transform: 'scale(1.35)',
+                transformOrigin: 'center center',
+              }}
+            />
           </div>
         </div>
 

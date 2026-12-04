@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  CalendarDays,
   FileText,
   LogOut,
   Mail,
@@ -14,9 +15,6 @@ import {
 } from 'lucide-react';
 import { useOps } from '../../context/OpsContext';
 import type { AppTab } from '../../types';
-
-const CS_LOGO_URL =
-  'https://res.cloudinary.com/dknflcbt1/image/upload/q_auto/v1752691512/cs_logo_tswsbw.png';
 
 interface AppShellProps {
   activeTab: AppTab;
@@ -36,6 +34,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
     resetDemoData,
     toast,
     updates,
+    events,
     meetings,
     mails,
     reports,
@@ -62,13 +61,15 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
   const navItems: {
     id: AppTab;
     label: string;
+    short: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'today', label: 'Today', icon: Sun },
-    { id: 'minutes', label: 'Minutes', icon: NotebookPen },
-    { id: 'mail', label: 'Mail Studio', icon: Mail },
-    { id: 'reports', label: 'Reports & Pad', icon: FileText },
-    { id: 'ledger', label: 'Ledger', icon: Wallet },
+    { id: 'today', label: 'Today', short: 'Today', icon: Sun },
+    { id: 'events', label: 'Events', short: 'Events', icon: CalendarDays },
+    { id: 'minutes', label: 'Minutes', short: 'Minutes', icon: NotebookPen },
+    { id: 'mail', label: 'Mail Studio', short: 'Mail', icon: Mail },
+    { id: 'reports', label: 'Reports & Pad', short: 'Pad', icon: FileText },
+    { id: 'ledger', label: 'Ledger', short: 'Ledger', icon: Wallet },
   ];
 
   const handleNav = (tab: AppTab) => {
@@ -80,6 +81,14 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
   const q = query.trim().toLowerCase();
   const searchResults = q
     ? [
+        ...events
+          .filter(
+            (ev) =>
+              ev.title.toLowerCase().includes(q) ||
+              ev.venue.toLowerCase().includes(q) ||
+              ev.description.toLowerCase().includes(q)
+          )
+          .map((ev) => ({ tab: 'events' as AppTab, tag: 'Event', title: ev.title })),
         ...meetings
           .filter((m) => m.title.toLowerCase().includes(q) || m.minutes_body.toLowerCase().includes(q))
           .map((m) => ({ tab: 'minutes' as AppTab, tag: 'Minute', title: m.title })),
@@ -87,8 +96,8 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
           .filter((m) => m.title.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q))
           .map((m) => ({ tab: 'mail' as AppTab, tag: 'Mail', title: m.title })),
         ...reports
-          .filter((r) => r.title.toLowerCase().includes(q) || r.ref_no.toLowerCase().includes(q))
-          .map((r) => ({ tab: 'reports' as AppTab, tag: 'Pad PDF', title: `${r.ref_no} — ${r.title}` })),
+          .filter((r) => r.title.toLowerCase().includes(q) || r.subject_line.toLowerCase().includes(q))
+          .map((r) => ({ tab: 'reports' as AppTab, tag: 'Pad PDF', title: r.title || r.doc_type })),
         ...transactions
           .filter(
             (t) =>
@@ -107,18 +116,22 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
   return (
     <div className="min-h-screen flex flex-col bg-[#fafaf8] text-[#1c2430] pb-20 md:pb-0">
       {/* Minimal Editorial Top Header */}
-      <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/70">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-2">
-          {/* Brand */}
+          {/* Official Brand Lockup */}
           <button
             onClick={() => handleNav(isAdmin ? 'today' : 'ledger')}
             className="flex items-center gap-2 text-left cursor-pointer group min-w-0"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#fafaf8] border border-slate-200 p-1 flex items-center justify-center group-hover:border-[#f39c12] transition shrink-0">
-              <img src={CS_LOGO_URL} alt="IEEE CS PUSBC" className="w-full h-full object-contain" />
+            <div className="h-9 sm:h-10 px-1.5 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center group-hover:border-[#f39c12] transition shrink-0 overflow-hidden">
+              <img
+                src="/logos/ieee-cs-pusbc.png"
+                alt="IEEE CS PUSBC"
+                className="h-8 sm:h-9 w-auto object-contain scale-125"
+              />
             </div>
-            <div className="leading-tight min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-[#e67e22] truncate">
+            <div className="leading-tight min-w-0 hidden sm:block">
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#e67e22] truncate">
                 IEEE CS PUSBC
               </p>
               <p className="text-xs sm:text-sm font-extrabold text-[#1c2430] truncate">
@@ -128,7 +141,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
           </button>
 
           {/* Center Minimal Pill Navigation (Desktop) */}
-          <nav className="hidden md:flex items-center gap-1 bg-[#f3f3ef] p-1 rounded-2xl border border-slate-200/60">
+          <nav className="hidden md:flex items-center gap-0.5 bg-[#f3f3ef] p-1 rounded-2xl border border-slate-200/60">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -136,7 +149,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
                 <button
                   key={item.id}
                   onClick={() => handleNav(item.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                     active
                       ? 'bg-white text-[#1c2430] shadow-xs ring-1 ring-slate-200/80'
                       : 'text-slate-500 hover:text-[#1c2430]'
@@ -150,14 +163,14 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
           </nav>
 
           {/* Right Utilities: Search + 2-Login Switcher/Auth */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setSearchOpen(true)}
               className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#f3f3ef] hover:bg-slate-200/70 text-slate-600 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               title="Quick Search (Ctrl+K)"
             >
               <Search className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline text-[11px] text-slate-400">Ctrl K</span>
+              <span className="hidden xl:inline text-[11px] text-slate-400">Ctrl K</span>
             </button>
 
             {mode === 'demo' ? (
@@ -216,8 +229,36 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">{children}</main>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1">
+      {/* Institutional Official Logos Footer */}
+      <footer className="border-t border-slate-200/70 bg-white/75 mt-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/logos/premier-university.jpg"
+              alt="Premier University"
+              className="h-8 w-auto object-contain"
+            />
+            <span className="h-5 w-px bg-slate-200" />
+            <img
+              src="/logos/ieee-pusb.jpg"
+              alt="IEEE PU SB"
+              className="h-7 w-auto object-contain"
+            />
+            <span className="h-5 w-px bg-slate-200" />
+            <img
+              src="/logos/ieee-cs-pusbc.png"
+              alt="IEEE CS PUSBC"
+              className="h-8 w-auto object-contain"
+            />
+          </div>
+          <p className="text-[11px] text-slate-500 text-center sm:text-right">
+            IEEE Computer Society Premier University Student Branch Chapter · Chattogram, Bangladesh
+          </p>
+        </div>
+      </footer>
+
+      {/* Mobile Bottom Nav (6 clean icons) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-6 gap-0.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -225,12 +266,12 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
             <button
               key={item.id}
               onClick={() => handleNav(item.id)}
-              className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-semibold transition ${
+              className={`flex flex-col items-center justify-center py-1 rounded-xl text-[9px] font-semibold transition ${
                 active ? 'text-[#e67e22] bg-amber-50' : 'text-slate-500'
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5" />
-              <span>{item.label.split(' ')[0]}</span>
+              <span>{item.short}</span>
             </button>
           );
         })}
@@ -250,7 +291,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search minutes, mail templates, reports, or transactions..."
+                placeholder="Search events, minutes, mail templates, reports, or transactions..."
                 className="flex-1 text-sm focus:outline-none"
               />
               <button
@@ -263,7 +304,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
             <div className="max-h-72 overflow-y-auto p-2">
               {!q ? (
                 <p className="text-xs text-slate-400 text-center py-6">
-                  Type to jump to any chapter note, meeting, mail, report, or bKash TrxID.
+                  Type to jump to any event, note, meeting, mail, report, or bKash TrxID.
                 </p>
               ) : searchResults.length === 0 ? (
                 <p className="text-xs text-slate-400 text-center py-6">No matching items found.</p>

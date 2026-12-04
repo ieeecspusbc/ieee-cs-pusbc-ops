@@ -5,6 +5,7 @@ import {
   FileDown,
   Pencil,
   Plus,
+  Save,
   Search,
   Trash2,
   TrendingDown,
@@ -25,11 +26,12 @@ interface LedgerPageProps {
 export const LedgerPage: React.FC<LedgerPageProps> = ({ onSendToPad }) => {
   const {
     session,
+    events,
     transactions,
     addTransaction,
     updateTransaction,
     deleteTransaction,
-    nextRefNo,
+    saveReport,
     notify,
   } = useOps();
 
@@ -53,8 +55,11 @@ export const LedgerPage: React.FC<LedgerPageProps> = ({ onSendToPad }) => {
   const [receiptUrl, setReceiptUrl] = useState('');
 
   const eventTags = useMemo(
-    () => Array.from(new Set(transactions.map((t) => t.event_tag))).filter(Boolean),
-    [transactions]
+    () =>
+      Array.from(
+        new Set([...events.map((e) => e.title), ...transactions.map((t) => t.event_tag)])
+      ).filter(Boolean),
+    [events, transactions]
   );
 
   const filtered = useMemo(() => {
@@ -187,17 +192,17 @@ export const LedgerPage: React.FC<LedgerPageProps> = ({ onSendToPad }) => {
     notify('Ledger exported as CSV');
   };
 
-  const openOnOfficialPad = () => {
+  const buildTransactionReportDraft = (): Omit<PadReport, 'id' | 'created_at' | 'updated_at'> => {
     const scopeLabel = filterEvent === 'ALL' ? 'All Chapter Funds' : filterEvent;
-    onSendToPad({
+    return {
       doc_type: 'financial_report',
-      ref_no: nextRefNo('FIN'),
+      ref_no: '',
       doc_date: new Date().toISOString().slice(0, 10),
-      title: `FINANCIAL STATEMENT — ${scopeLabel.toUpperCase()}`,
+      title: `TRANSACTION REPORT — ${scopeLabel.toUpperCase()}`,
       recipient_block:
         'To,\nThe Counsellor & Executive Committee\nIEEE Computer Society Premier University Student Branch Chapter',
-      subject_line: `Verified Income & Expenditure Report (${scopeLabel})`,
-      body: `Below is the itemized financial ledger for ${scopeLabel}. Total recorded income is ${formatBdt(
+      subject_line: `Verified Income & Expenditure Statement (${scopeLabel})`,
+      body: `Below is the itemized transaction report for ${scopeLabel}. Total recorded income is ${formatBdt(
         totalIncome
       )}, total expenditure is ${formatBdt(totalExpense)}, and the resulting net balance stands at ${formatBdt(
         netBalance
@@ -217,7 +222,19 @@ export const LedgerPage: React.FC<LedgerPageProps> = ({ onSendToPad }) => {
         session?.accountType === 'treasurer'
           ? 'Treasurer, IEEE CS PUSBC'
           : 'Chairperson, IEEE CS PUSBC',
-    });
+    };
+  };
+
+  const handleSaveTransactionReport = () => {
+    const draft = buildTransactionReportDraft();
+    saveReport(draft);
+    notify('Transaction report saved to Official Pad Archive!');
+  };
+
+  const openOnOfficialPad = () => {
+    const draft = buildTransactionReportDraft();
+    saveReport(draft);
+    onSendToPad(draft);
   };
 
   return (
@@ -234,6 +251,12 @@ export const LedgerPage: React.FC<LedgerPageProps> = ({ onSendToPad }) => {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            onClick={handleSaveTransactionReport}
+            className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" /> Save Transaction Report
+          </button>
           <button
             onClick={openOnOfficialPad}
             className="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer"

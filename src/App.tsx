@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { OpsProvider, useOps } from './context/OpsContext';
+import { EventsPage } from './pages/EventsPage';
 import { LedgerPage } from './pages/LedgerPage';
 import { LoginPage } from './pages/LoginPage';
 import { MailStudioPage } from './pages/MailStudioPage';
@@ -50,6 +51,7 @@ const WorkspaceRouter: React.FC = () => {
   return (
     <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
       {activeTab === 'today' && <TodayPage onNavigate={setActiveTab} />}
+      {activeTab === 'events' && <EventsPage onSendToPad={handleSendToPad} />}
       {activeTab === 'minutes' && <MinutesPage onSendToPad={handleSendToPad} />}
       {activeTab === 'mail' && <MailStudioPage onSendToPad={handleSendToPad} />}
       {activeTab === 'reports' && (

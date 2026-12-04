@@ -19,6 +19,34 @@ export interface DailyUpdate {
   created_at: string;
 }
 
+export type EventCategory =
+  | 'bootcamp'
+  | 'workshop'
+  | 'seminar'
+  | 'competition'
+  | 'bpc_grant'
+  | 'other';
+
+export interface ChapterEvent {
+  id: string;
+  title: string;
+  category: EventCategory;
+  status: 'upcoming' | 'ongoing' | 'completed';
+  start_date: string;
+  end_date?: string | null;
+  event_time: string;
+  venue: string;
+  speakers: string;
+  ieee_attendees: string;
+  non_ieee_attendees: string;
+  microsite_url: string;
+  form_url: string;
+  description: string;
+  highlights: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Meeting {
   id: string;
   title: string;
@@ -104,4 +132,4 @@ export interface Transaction {
   updated_at: string;
 }
 
-export type AppTab = 'today' | 'minutes' | 'mail' | 'reports' | 'ledger';
+export type AppTab = 'today' | 'events' | 'minutes' | 'mail' | 'reports' | 'ledger';

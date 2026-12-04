@@ -2,12 +2,9 @@ import React, { useState } from 'react';
 import { Lock, LogIn, ShieldAlert } from 'lucide-react';
 import { useOps } from '../context/OpsContext';
 
-const CS_LOGO_URL =
-  'https://res.cloudinary.com/dknflcbt1/image/upload/q_auto/v1752691512/cs_logo_tswsbw.png';
-
 /**
  * Strictly 2-Login Private Access Screen (Chair/Admin & Treasurer).
- * No public registration or role selection UI.
+ * Displays all 3 official institutional logos (Premier University, IEEE PU SB, IEEE CS PUSBC).
  */
 export const LoginPage: React.FC = () => {
   const { signInEmail } = useOps();
@@ -30,18 +27,36 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[#fafaf8]">
-      <div className="min-card max-w-sm w-full p-8 space-y-6 relative overflow-hidden">
+      <div className="min-card max-w-md w-full p-8 space-y-6 relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-1.5 cs-gradient" />
 
-        <div className="text-center space-y-2 pt-1">
-          <img src={CS_LOGO_URL} alt="IEEE CS PUSBC" className="w-16 h-16 mx-auto object-contain" />
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e67e22]">
-            IEEE CS PUSBC
-          </p>
-          <h1 className="text-2xl font-extrabold text-[#1c2430]">Chapter Studio</h1>
-          <p className="text-xs text-slate-500">
-            Private Executive Workspace · Admin &amp; Treasurer Login
-          </p>
+        {/* Official Co-Branded Logos */}
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-center gap-4 pb-2 border-b border-slate-100">
+            <img
+              src="/logos/premier-university.jpg"
+              alt="Premier University"
+              className="h-10 w-auto object-contain"
+            />
+            <span className="h-7 w-px bg-slate-200" />
+            <img
+              src="/logos/ieee-pusb.jpg"
+              alt="IEEE Premier University Student Branch"
+              className="h-9 w-auto object-contain"
+            />
+          </div>
+
+          <div className="text-center space-y-1.5">
+            <img
+              src="/logos/ieee-cs-pusbc.png"
+              alt="IEEE CS PUSBC"
+              className="h-16 w-auto mx-auto object-contain"
+            />
+            <h1 className="text-xl font-extrabold text-[#1c2430]">Chapter Studio</h1>
+            <p className="text-xs text-slate-500">
+              Private Executive Workspace · Admin &amp; Treasurer Login
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

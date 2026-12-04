@@ -33,7 +33,7 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
   incomingDraft,
   onConsumeDraft,
 }) => {
-  const { isAdmin, session, reports, transactions, saveReport, deleteReport, nextRefNo, notify } =
+  const { isAdmin, session, events, reports, transactions, saveReport, deleteReport, notify } =
     useOps();
 
   const padRef = useRef<HTMLDivElement | null>(null);
@@ -74,7 +74,7 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
     }
     return {
       doc_type: 'event_report',
-      ref_no: nextRefNo('RPT'),
+      ref_no: '',
       doc_date: new Date().toISOString().slice(0, 10),
       title: 'Chapter Activity Update Report',
       recipient_block: '',
@@ -88,13 +88,15 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
 
   useEffect(() => {
     if (incomingDraft) {
-      setDraft(incomingDraft);
+      setDraft({ ...incomingDraft, ref_no: '' });
       setEditingId(undefined);
       onConsumeDraft();
     }
   }, [incomingDraft, onConsumeDraft]);
 
-  const eventTags = Array.from(new Set(transactions.map((t) => t.event_tag))).filter(Boolean);
+  const eventTags = Array.from(
+    new Set([...events.map((e) => e.title), ...transactions.map((t) => t.event_tag)])
+  ).filter(Boolean);
 
   const canEditCurrent = isAdmin || draft.doc_type === 'financial_report';
 
@@ -116,19 +118,9 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
 
   const handleNewBlank = (type: PadDocType) => {
     setEditingId(undefined);
-    const prefix =
-      type === 'official_letter'
-        ? 'LTR'
-        : type === 'financial_report'
-          ? 'FIN'
-          : type === 'notice'
-            ? 'NTC'
-            : type === 'meeting_minutes'
-              ? 'MoM'
-              : 'RPT';
     setDraft({
       doc_type: type,
-      ref_no: nextRefNo(prefix),
+      ref_no: '',
       doc_date: new Date().toISOString().slice(0, 10),
       title:
         type === 'official_letter'
@@ -193,7 +185,7 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
   };
 
   const handleSave = () => {
-    const saved = saveReport(draft, editingId);
+    const saved = saveReport({ ...draft, ref_no: '' }, editingId);
     setEditingId(saved.id);
   };
 
@@ -201,7 +193,7 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
     if (!padRef.current) return;
     setDownloading(true);
     try {
-      const name = `${draft.ref_no || 'IEEE_CS_PUSBC'}_${draft.title || draft.doc_type}`;
+      const name = `IEEE_CS_PUSBC_${draft.title || draft.doc_type}_${draft.doc_date}`;
       await downloadOfficialPadPdf(padRef.current, name);
       notify('Official Pad PDF downloaded!');
     } catch {
@@ -277,7 +269,7 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
               className="flex items-center gap-1.5 cursor-pointer max-w-[200px] truncate"
             >
               <FileText className="w-3.5 h-3.5 text-[#e67e22] shrink-0" />
-              <span className="truncate">{rep.title || rep.ref_no}</span>
+              <span className="truncate">{rep.title || DOC_TYPE_LABELS[rep.doc_type]}</span>
             </button>
             {isAdmin && (
               <button
@@ -312,7 +304,7 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="col-span-2">
+            <div>
               <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
                 Document Format
               </label>
@@ -330,18 +322,6 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                Ref No.
-              </label>
-              <input
-                disabled={!canEditCurrent}
-                value={draft.ref_no}
-                onChange={(e) => setDraft({ ...draft, ref_no: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono bg-[#fafaf8]"
-              />
             </div>
 
             <div>

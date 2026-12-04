@@ -34,7 +34,7 @@ interface MailStudioPageProps {
 }
 
 export const MailStudioPage: React.FC<MailStudioPageProps> = ({ onSendToPad }) => {
-  const { isAdmin, mails, addMailEntry, deleteMailEntry, nextRefNo, notify } = useOps();
+  const { isAdmin, mails, addMailEntry, deleteMailEntry, notify } = useOps();
 
   const [modeTab, setModeTab] = useState<'templates' | 'analyzer'>('templates');
   const [selectedId, setSelectedId] = useState<string>(mails[0]?.id || '');
@@ -119,7 +119,7 @@ export const MailStudioPage: React.FC<MailStudioPageProps> = ({ onSendToPad }) =
     if (!selected) return;
     onSendToPad({
       doc_type: 'official_letter',
-      ref_no: nextRefNo('LTR'),
+      ref_no: '',
       doc_date: new Date().toISOString().slice(0, 10),
       title: '',
       recipient_block: `To,\n${varValues.recipient_name || selected.recipient_hint || 'The Concerned Authority'}\nPremier University, Chattogram`,

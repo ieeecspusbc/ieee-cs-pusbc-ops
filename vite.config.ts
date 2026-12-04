@@ -9,7 +9,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/icon.svg'],
+      includeAssets: [
+        'favicon.svg',
+        'icons/icon.svg',
+        'logos/ieee-cs-pusbc.png',
+        'logos/ieee-pusb.jpg',
+        'logos/premier-university.jpg',
+      ],
       manifest: {
         name: 'IEEE CS PUSBC Studio',
         short_name: 'CS PUSBC',

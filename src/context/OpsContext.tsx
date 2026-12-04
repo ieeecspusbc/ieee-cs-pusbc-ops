@@ -4,6 +4,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   AccountType,
   ActiveSession,
+  ChapterEvent,
   DailyUpdate,
   MailEntry,
   Meeting,
@@ -11,7 +12,7 @@ import type {
   Transaction,
 } from '../types';
 
-const STORAGE_KEY = 'ieee_cs_pusbc_minimal_v2';
+const STORAGE_KEY = 'ieee_cs_pusbc_minimal_v3';
 const DEMO_ACCOUNT_KEY = 'ieee_cs_pusbc_demo_account_v2';
 
 const DEMO_ACCOUNTS: Record<AccountType, ActiveSession> = {
@@ -46,6 +47,10 @@ interface OpsContextValue extends WorkspaceStoreData {
   toggleUpdateDone: (id: string) => void;
   toggleUpdatePin: (id: string) => void;
   deleteUpdate: (id: string) => void;
+  // Events
+  addEvent: (e: Omit<ChapterEvent, 'id' | 'created_at' | 'updated_at'>) => ChapterEvent;
+  updateEvent: (id: string, patch: Partial<ChapterEvent>) => void;
+  deleteEvent: (id: string) => void;
   // Meetings
   addMeeting: (m: Omit<Meeting, 'id' | 'created_at' | 'updated_at'>) => Meeting;
   updateMeeting: (id: string, patch: Partial<Meeting>) => void;
@@ -86,6 +91,7 @@ function loadDemoStore(): WorkspaceStoreData {
 
 const EMPTY_DATA: WorkspaceStoreData = {
   updates: [],
+  events: [],
   meetings: [],
   mails: [],
   reports: [],
@@ -131,13 +137,14 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (silent) setSyncing(true);
       else setLoading(true);
       try {
-        const [accRes, updRes, mtgRes, mailRes, repRes, txRes] = await Promise.all([
+        const [accRes, updRes, evRes, mtgRes, mailRes, repRes, txRes] = await Promise.all([
           supabase.from('app_accounts').select('*'),
           supabase
             .from('daily_updates')
             .select('*')
             .order('is_pinned', { ascending: false })
             .order('created_at', { ascending: false }),
+          supabase.from('events').select('*').order('start_date', { ascending: false }),
           supabase.from('meetings').select('*').order('meeting_date', { ascending: false }),
           supabase.from('mail_entries').select('*').order('updated_at', { ascending: false }),
           supabase.from('pad_reports').select('*').order('updated_at', { ascending: false }),
@@ -175,6 +182,7 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         setData({
           updates: (updRes.data as DailyUpdate[]) || [],
+          events: (evRes.data as ChapterEvent[]) || [],
           meetings: (mtgRes.data as Meeting[]) || [],
           mails: (mailRes.data as MailEntry[]) || [],
           reports: (repRes.data as PadReport[]) || [],
@@ -320,6 +328,34 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setData((prev) => ({ ...prev, updates: prev.updates.filter((u) => u.id !== id) }));
     notify('Item deleted');
     if (mode === 'live' && supabase) syncWrite(supabase.from('daily_updates').delete().eq('id', id));
+  };
+
+  // --- EVENTS ---
+  const addEvent: OpsContextValue['addEvent'] = (input) => {
+    const now = new Date().toISOString();
+    const item: ChapterEvent = { ...input, id: makeId(), created_at: now, updated_at: now };
+    setData((prev) => ({ ...prev, events: [item, ...prev.events] }));
+    notify(`Event "${item.title}" created`);
+    if (mode === 'live' && supabase) syncWrite(supabase.from('events').insert(item));
+    return item;
+  };
+
+  const updateEvent: OpsContextValue['updateEvent'] = (id, patch) => {
+    const updated_at = new Date().toISOString();
+    setData((prev) => ({
+      ...prev,
+      events: prev.events.map((e) => (e.id === id ? { ...e, ...patch, updated_at } : e)),
+    }));
+    notify('Event updated');
+    if (mode === 'live' && supabase) {
+      syncWrite(supabase.from('events').update({ ...patch, updated_at }).eq('id', id));
+    }
+  };
+
+  const deleteEvent = (id: string) => {
+    setData((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== id) }));
+    notify('Event deleted');
+    if (mode === 'live' && supabase) syncWrite(supabase.from('events').delete().eq('id', id));
   };
 
   // --- MEETINGS ---
@@ -470,6 +506,9 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleUpdateDone,
         toggleUpdatePin,
         deleteUpdate,
+        addEvent,
+        updateEvent,
+        deleteEvent,
         addMeeting,
         updateMeeting,
         deleteMeeting,

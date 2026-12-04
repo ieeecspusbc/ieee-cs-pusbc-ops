@@ -19,7 +19,7 @@ interface MinutesPageProps {
 }
 
 export const MinutesPage: React.FC<MinutesPageProps> = ({ onSendToPad }) => {
-  const { isAdmin, meetings, addMeeting, updateMeeting, deleteMeeting, nextRefNo, notify } =
+  const { isAdmin, meetings, addMeeting, updateMeeting, deleteMeeting, notify } =
     useOps();
 
   const [selectedId, setSelectedId] = useState<string>(meetings[0]?.id || '');
@@ -44,7 +44,7 @@ export const MinutesPage: React.FC<MinutesPageProps> = ({ onSendToPad }) => {
       agenda: ['Agenda Item 1'],
       minutes_body: '',
       decisions: [],
-      ref_no: nextRefNo('MoM'),
+      ref_no: '',
     });
     setSelectedId(created.id);
   };
@@ -66,7 +66,7 @@ export const MinutesPage: React.FC<MinutesPageProps> = ({ onSendToPad }) => {
 
     onSendToPad({
       doc_type: 'meeting_minutes',
-      ref_no: m.ref_no || nextRefNo('MoM'),
+      ref_no: '',
       doc_date: m.meeting_date.slice(0, 10),
       title: `MINUTES OF MEETING — ${m.title}`,
       recipient_block: '',
@@ -149,8 +149,8 @@ export const MinutesPage: React.FC<MinutesPageProps> = ({ onSendToPad }) => {
           <div className="lg:col-span-8 min-card p-5 sm:p-6 space-y-5">
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <span className="text-[11px] font-mono font-semibold text-slate-500 bg-[#fafaf8] px-2.5 py-1 rounded-lg border border-slate-200">
-                {active.ref_no || 'Draft MoM'}
+              <span className="text-xs font-semibold text-slate-500">
+                {formatDateTime(active.meeting_date)}
               </span>
               <div className="flex flex-wrap gap-2">
                 <button
