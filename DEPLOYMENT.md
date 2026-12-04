@@ -1,104 +1,32 @@
-# IEEE CS PUSBC Ops Hub — Complete \$0/Month Production Deployment & CI/CD Guide
+# IEEE CS PUSBC Chapter Studio — 2-Login Production Setup (\$0/Month)
 
-Use these **exact standardized names** across all 4 free platforms so every config, secret, and GitHub Action works seamlessly out of the box.
-
----
-
-## 0. Recommended Naming Convention (Copy & Reuse Everywhere)
-
-| Platform | Exact Name to Use | URL / Identifier |
-| :--- | :--- | :--- |
-| **GitHub Repo** | `ieee-cs-pusbc-ops` | `https://github.com/<your-org-or-user>/ieee-cs-pusbc-ops` |
-| **Supabase Org & Project** | Org: `IEEE CS PUSBC` · Project: `ieee-cs-pusbc-ops` | Region: **Singapore (`ap-southeast-1`)** |
-| **Supabase Storage Bucket** | `chapter-files` *(auto-created by `schema.sql`)* | Public read, active-member write |
-| **Cloudinary Cloud & Preset** | Preset: `cs_pusbc_unsigned` · Folder: `cs-pusbc` | Unsigned upload preset (no card needed) |
-| **Cloudflare Pages Project** | `ieee-cs-pusbc-ops` | Default: `https://ieee-cs-pusbc-ops.pages.dev` |
-| **Custom Domain** *(Optional)* | `cs-ops.ieeepusb.org` or `ops.ieeepusb.org` | Free Cloudflare SSL CNAME |
+Strictly **2 private logins** (`Chair / Admin` and `Treasurer`), **no public registration**, **Official IEEE CS PUSBC A4 Pad PDF export**, and **automatic CI/CD deploy** via Cloudflare Workers Static Assets + Supabase + Cloudinary.
 
 ---
 
-## Step 1: Set Up Supabase (Free Tier — Database, Auth & Realtime)
-
-1. Sign up/in at **[supabase.com](https://supabase.com)** (use your chapter email `ieeecspusbc@gmail.com` or Chairperson GitHub).
-2. Click **New Project**:
-   - **Name:** `ieee-cs-pusbc-ops`
-   - **Database Password:** Generate a strong password and store it in your ExCom handover vault.
-   - **Region:** `Southeast Asia (Singapore)` — lowest latency for Chattogram/Bangladesh.
-   - **Plan:** `Free ($0/month)`.
-3. Once created, open **SQL Editor → New query** and run these files in order:
-   1. Paste and run **`supabase/schema.sql`** (creates all 12 tables, triggers, `chapter-files` bucket, Realtime publication, and `ping_keepalive()` RPC).
-   2. Paste and run **`supabase/rls_policies.sql`** (locks down role-based security & storage permissions).
-   3. *(Optional)* Paste and run **`supabase/seed_demo.sql`** (adds Brand Kit & IEEE vTools SOP notes).
-4. Configure **Authentication**:
-   - Go to **Authentication → URL Configuration**:
-     - **Site URL:** `https://ieee-cs-pusbc-ops.pages.dev` *(or your custom domain `https://cs-ops.ieeepusb.org`)*
-     - **Redirect URLs:** Add `https://ieee-cs-pusbc-ops.pages.dev/**` and `http://localhost:5173/**`
-   - *(Recommended)* Go to **Authentication → Providers → Google** and toggle enabled (paste Google Cloud OAuth Client ID & Secret) for 1-click Gmail login.
-5. Copy your API credentials from **Project Settings → API**:
-   - **Project URL** → save as `VITE_SUPABASE_URL`
-   - **`anon` `public` key** → save as `VITE_SUPABASE_ANON_KEY`
+## Step 1: Supabase Setup (2-Login Private Database)
+1. Open your Supabase project **`ieee-cs-pusbc-ops`** → **SQL Editor**.
+2. Run **`supabase/schema.sql`** (creates `app_accounts`, `daily_updates`, `meetings`, `mail_entries`, `pad_reports`, `transactions`, storage bucket, and Realtime).
+3. Run **`supabase/rls_policies.sql`** (grants Chair/Admin full access, and Treasurer full access to `transactions` + Financial Pad PDFs + read-only on other views).
+4. **Create your 2 logins manually (and disable public signup):**
+   - Go to **Authentication → Providers → Email** → turn **OFF** *"Enable sign ups"* (or *"Allow new users to sign up"* under Authentication → Settings) so nobody else can register.
+   - Go to **Authentication → Users → Add user → Create new user**:
+     1. **Admin / Chair:** e.g. `ieeecspusbc@gmail.com` + strong password (check **Auto Confirm User**).
+     2. **Treasurer:** e.g. `treasurer.ieeecspusbc@gmail.com` + strong password (check **Auto Confirm User**).
+   - Edit & run **`supabase/seed_demo.sql`** with those exact 2 emails so the database maps them cleanly to `'admin'` and `'treasurer'`.
 
 ---
 
-## Step 2: Set Up Cloudinary (Free Tier — Full-Res Posters, No Card)
+## Step 2: Cloudflare Workers Auto-Deploy Variables
+In **Cloudflare Dashboard → Workers & Pages → `ieee-cs-pusbc-ops` → Settings → Build → Variables and secrets**, add these **4 build variables**:
+* `VITE_SUPABASE_URL`
+* `VITE_SUPABASE_ANON_KEY`
+* `VITE_CLOUDINARY_CLOUD_NAME`
+* `VITE_CLOUDINARY_UPLOAD_PRESET` (`cs_pusbc_unsigned`)
 
-1. Sign up free at **[cloudinary.com](https://cloudinary.com)** (25 free credits/month, no credit card).
-2. Copy your **Cloud Name** from the dashboard → save as `VITE_CLOUDINARY_CLOUD_NAME`.
-3. Go to **Settings (gear icon) → Upload → Upload presets → Add upload preset**:
-   - **Upload preset name:** `cs_pusbc_unsigned`
-   - **Signing Mode:** `Unsigned`
-   - **Folder:** `cs-pusbc`
-   - Click **Save** → save `cs_pusbc_unsigned` as `VITE_CLOUDINARY_UPLOAD_PRESET`.
-
----
-
-## Step 3: Set Up Cloudflare Workers Static Assets (Free Tier — Unlimited Bandwidth)
-
-1. Log in at **[dash.cloudflare.com](https://dash.cloudflare.com)**.
-2. Go to **Workers & Pages → Create → Continue with Git** and connect your **`ieee-cs-pusbc-ops`** repository:
-   - **Project / Worker Name:** `ieee-cs-pusbc-ops`
-   - **Build command:** `npm run build`
-   - **Deploy command:** `npx wrangler deploy` *(uses `wrangler.jsonc` in repo root with native SPA routing)*
-3. Under **Settings → Build → Variables and secrets**, add these **4 build environment variables**:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_CLOUDINARY_CLOUD_NAME`
-   - `VITE_CLOUDINARY_UPLOAD_PRESET` (`cs_pusbc_unsigned`)
-4. *(Optional Custom Domain)* Under **Settings → Domains & Routes → Add → Custom domain**, bind `cs-ops.ieeepusb.org` with free automatic SSL.
+Every push to `main` automatically runs `npm run build` and deploys `dist/` via `wrangler.jsonc` (`npx wrangler deploy`) with native SPA routing.
 
 ---
 
-## Step 4: Create GitHub Repo & Add CI/CD Secrets
-
-1. Create a new GitHub repository named **`ieee-cs-pusbc-ops`** (Private or Public — both get free GitHub Actions!).
-2. Go to **Repo → Settings → Secrets and variables → Actions → New repository secret** and add these **6 secrets**:
-
-| Secret Name | Value |
-| :--- | :--- |
-| `VITE_SUPABASE_URL` | Your Supabase Project URL (`https://xxxx.supabase.co`) |
-| `VITE_SUPABASE_ANON_KEY` | Your Supabase `anon public` key |
-| `VITE_CLOUDINARY_CLOUD_NAME` | Your Cloudinary Cloud Name |
-| `VITE_CLOUDINARY_UPLOAD_PRESET` | `cs_pusbc_unsigned` |
-| `CLOUDFLARE_API_TOKEN` | Your Cloudflare Pages Edit API token |
-| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare Account ID |
-
-3. Push this local folder to GitHub:
-
-```bash
-git branch -M main
-git remote add origin https://github.com/<your-username>/ieee-cs-pusbc-ops.git
-git push -u origin main
-```
-
----
-
-## Step 5: Automatic CI/CD & Maintenance (Hands-Free Forever!)
-
-Once pushed:
-* **Every future `git push` to `main`** automatically runs `.github/workflows/deploy.yml`:
-  1. Installs dependencies (`npm ci`)
-  2. Runs TypeScript verification (`npm run typecheck`)
-  3. Builds the optimized PWA (`npm run build`) with your production secrets
-  4. Auto-deploys `dist/` live to **`https://ieee-cs-pusbc-ops.pages.dev`** in ~45 seconds!
-* **Every 3 days**, `.github/workflows/keepalive.yml` pings `ping_keepalive()` on Supabase so your free PostgreSQL database **never pauses**.
-* **First Sign-Up = Chairperson:** Open your live URL right after deployment and register **your Chairperson account first**. The database trigger automatically activates you as `Chairperson` (`status = active`). Every member who registers after you will appear in your **Committee** tab for 1-click approval!
+## Step 3: GitHub Actions (CI Check + 3-Day Supabase Keep-Alive)
+Under **GitHub Repo → Settings → Secrets and variables → Actions**, keep `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` saved so `.github/workflows/keepalive.yml` pings Supabase every 3 days forever.

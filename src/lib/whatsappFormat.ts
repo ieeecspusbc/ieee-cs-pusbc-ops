@@ -1,5 +1,4 @@
-import type { CreativeAsset, Directive, Meeting } from '../types';
-import { formatHashtags } from './hashtags';
+import type { DailyUpdate, Meeting } from '../types';
 
 export function formatDateTime(iso: string): string {
   try {
@@ -7,8 +6,21 @@ export function formatDateTime(iso: string): string {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
+      year: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function formatShortDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-BD', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
     }).format(new Date(iso));
   } catch {
     return iso;
@@ -19,52 +31,38 @@ export function formatBdt(amount: number): string {
   return `৳${new Intl.NumberFormat('en-BD').format(Math.round(amount))}`;
 }
 
-export function buildMeetingWhatsAppText(meeting: Meeting, authorName: string): string {
+export function buildMeetingWhatsAppText(meeting: Meeting): string {
   const lines = [
-    `📢 *IEEE CS PUSBC — Meeting Notice*`,
+    `📢 *IEEE CS PUSBC — Meeting Minutes / Notice*`,
     ``,
     `📌 *Topic:* ${meeting.title}`,
-    `🗓️ *Time:* ${formatDateTime(meeting.scheduled_at)}`,
+    `🗓️ *Time:* ${formatDateTime(meeting.meeting_date)}`,
     meeting.mode === 'google_meet'
-      ? `💻 *Mode:* Online (Google Meet)`
+      ? `💻 *Mode:* Google Meet`
       : meeting.mode === 'hybrid'
-        ? `🔀 *Mode:* Hybrid (${meeting.location || 'Academic Building #4'} + Meet)`
-        : `📍 *Venue:* ${meeting.location || 'Academic Building #4, Premier University'}`,
+        ? `🔀 *Mode:* Hybrid (${meeting.location})`
+        : `📍 *Venue:* ${meeting.location}`,
   ];
-  if (meeting.meet_link) {
-    lines.push(`🔗 *Google Meet Link:* ${meeting.meet_link}`);
+  if (meeting.meet_link) lines.push(`🔗 *Link:* ${meeting.meet_link}`);
+  if (meeting.attendees.length > 0) {
+    lines.push(`👥 *Attendees:* ${meeting.attendees.join(', ')}`);
   }
-  if (meeting.agenda.length > 0) {
-    lines.push(``, `📋 *Agenda:*`);
-    meeting.agenda.forEach((item, idx) => lines.push(`${idx + 1}. ${item}`));
+  if (meeting.decisions.length > 0) {
+    lines.push(``, `✅ *Key Decisions:*`);
+    meeting.decisions.forEach((d, idx) => lines.push(`${idx + 1}. ${d}`));
   }
-  lines.push(
-    ``,
-    `✅ Please confirm your attendance on the *IEEE CS PUSBC Ops Hub*.`,
-    `— *${authorName}*`
-  );
+  lines.push(``, `— *IEEE Computer Society, Premier University SBC*`);
   return lines.join('\n');
 }
 
-export function buildDirectiveWhatsAppText(directive: Directive, authorName: string): string {
-  const badge =
-    directive.priority === 'critical'
-      ? '🚨 URGENT ORDER'
-      : directive.priority === 'urgent'
-        ? '⚡ IMPORTANT NOTICE'
-        : '📣 CHAPTER UPDATE';
+export function buildUpdateWhatsAppText(update: DailyUpdate): string {
   return [
-    `${badge} | *IEEE CS PUSBC*`,
+    `📌 *IEEE CS PUSBC Update* (${update.tag.toUpperCase()})`,
+    `*${update.title}*`,
+    update.body ? update.body : '',
     ``,
-    `*${directive.title}*`,
-    directive.body,
-    ``,
-    `👉 Please acknowledge in the Ops Hub.`,
-    `— *${authorName}*`,
-  ].join('\n');
-}
-
-export function buildSocialCaptionText(asset: CreativeAsset): string {
-  const tags = formatHashtags(asset.hashtags);
-  return `${asset.caption.trim()}\n\n${tags}`.trim();
+    `— ${update.author_name}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }

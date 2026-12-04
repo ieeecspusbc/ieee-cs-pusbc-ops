@@ -1,14 +1,16 @@
-# IEEE CS PUSBC — Chapter Operations Hub
+# IEEE CS PUSBC — Chapter Studio
 
-A **\$0/month**, mobile-first **Role-Based Operations Workspace (PWA)** built for the **IEEE Computer Society Premier University Student Branch Chapter (`IEEE CS PUSBC`)**, styled to match [ieeepusb.org/cs](https://ieeepusb.org/cs).
+A minimal, creative **2-Login Operations Workspace (PWA)** built for **IEEE Computer Society Premier University Student Branch Chapter (`IEEE CS PUSBC`)** — running 100% free on **Supabase + Cloudflare Workers Static Assets + Cloudinary**.
 
-## Included Modules
-- **Home Desk & Command Directives** — Pinned Chairperson orders, upcoming Google Meet banner, 1-click *Copy for WhatsApp*, and role-filtered action items.
-- **Meetings & MoM** — Google Meet / campus scheduling, live member RSVPs (Going / Late / Absent with reason), attendance tracking, General Secretary Minutes of Meeting editor, and 1-click Decision → Task conversion.
-- **Events & Sessions Hub** — Multi-session timelines, microsite/form links, linked budgets & creatives, and IEEE vTools reporting tracker.
-- **Designs & Social Pipeline** — Graphics upload → IEEE Co-Branding Checklist → Chair/GS approval → Social Media lossless download, standardized `#IEEECSPUSBC` hashtag presets, and FB/IG/LinkedIn/YouTube publish checklist.
-- **Budget, Costings & Pricing** — Treasurer BDT (`৳`) ledger (Estimated vs. Actual), receipt photo upload, Verify → Approve workflow, bKash/Nagad/Cash participant fee tracking, and 1-click CSV export.
-- **Issues, Tasks & Chapter Notes** — Member blocker/update board + shared SOPs, Brand Kit, and 2026→2027 Handover docs.
-- **Committee Management** — Chairperson member approvals, role assignment, and Alumni archiving.
+## Strictly 2 Private Logins (No Public Registration)
+- **Chair / Admin:** Full access to Daily Updates, Meeting Minutes, Mail Analyzer & Templates, Official Pad PDF Reports, and Treasurer Ledger.
+- **Treasurer:** Focused workspace to add/edit/delete transactions, costing notes, TrxIDs, receipts, CSV exports, and Official Pad Financial Statements.
 
-See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for the 10-minute **\$0/month** deployment walkthrough on **Supabase + Cloudflare Pages + Cloudinary + GitHub Actions**.
+## 5 Core Views
+1. **Today** — Day-to-day updates log, priority checklist, live net balance, latest meeting spotlight, and quick links.
+2. **Minutes** — Distraction-free Meeting Minutes notebook with WhatsApp copy and 1-click **Official Pad PDF** export.
+3. **Mail Studio** — Paste previous professional emails to analyze structure, auto-extract `{{variables}}`, generate future emails, or export as an Official Pad Letter PDF.
+4. **Reports & Pad** — Live side-by-side **IEEE CS PUSBC A4 Official Letterhead Pad** editor (Event Reports, Official Letters, Notices, Auto Financial Statements → 1-click PDF Download).
+5. **Ledger** — Fast BDT (`৳`) transaction & costing notes tracker (bKash, Nagad, Cash, Bank) with search, event filters, receipt upload, CSV & Official Pad PDF export.
+
+See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for setup instructions.

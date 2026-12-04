@@ -1,45 +1,61 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { OpsProvider, useOps } from './context/OpsContext';
-import { CommitteePage } from './pages/CommitteePage';
-import { CreativeSocialPage } from './pages/CreativeSocialPage';
-import { DeskPage } from './pages/DeskPage';
-import { EventsPage } from './pages/EventsPage';
-import { FinancePage } from './pages/FinancePage';
-import { IssuesNotesPage } from './pages/IssuesNotesPage';
+import { LedgerPage } from './pages/LedgerPage';
 import { LoginPage } from './pages/LoginPage';
-import { MeetingsPage } from './pages/MeetingsPage';
-import type { AppTab } from './types';
+import { MailStudioPage } from './pages/MailStudioPage';
+import { MinutesPage } from './pages/MinutesPage';
+import { ReportsPadPage } from './pages/ReportsPadPage';
+import { TodayPage } from './pages/TodayPage';
+import type { AppTab, PadReport } from './types';
+
+type DraftPad = Omit<PadReport, 'id' | 'created_at' | 'updated_at'>;
 
 const WorkspaceRouter: React.FC = () => {
-  const { mode, loading, currentUser } = useOps();
-  const [activeTab, setActiveTab] = useState<AppTab>('desk');
+  const { mode, loading, session } = useOps();
+  const [activeTab, setActiveTab] = useState<AppTab>('today');
+  const [padDraft, setPadDraft] = useState<DraftPad | null>(null);
+
+  // Land Treasurer straight on Ledger when switching or logging in
+  useEffect(() => {
+    if (session?.accountType === 'treasurer') {
+      setActiveTab('ledger');
+    } else if (session?.accountType === 'admin') {
+      setActiveTab('today');
+    }
+  }, [session?.accountType]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8f9fb]">
+      <div className="min-h-screen flex items-center justify-center bg-[#fafaf8]">
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 mx-auto rounded-full border-4 border-[#f39c12] border-t-transparent animate-spin" />
-          <p className="text-xs font-semibold text-slate-500">Loading IEEE CS PUSBC Ops Hub...</p>
+          <div className="w-9 h-9 mx-auto rounded-full border-4 border-[#f39c12] border-t-transparent animate-spin" />
+          <p className="text-xs font-semibold text-slate-500">Loading IEEE CS PUSBC Studio...</p>
         </div>
       </div>
     );
   }
 
-  if (mode === 'live' && (!currentUser || currentUser.status === 'pending')) {
+  if (mode === 'live' && !session) {
     return <LoginPage />;
   }
 
+  const handleSendToPad = (draft: DraftPad) => {
+    setPadDraft(draft);
+    setActiveTab('reports');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   return (
     <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
-      {activeTab === 'desk' && <DeskPage onNavigate={setActiveTab} />}
-      {activeTab === 'meetings' && <MeetingsPage />}
-      {activeTab === 'events' && <EventsPage />}
-      {activeTab === 'creative' && <CreativeSocialPage />}
-      {activeTab === 'finance' && <FinancePage />}
-      {activeTab === 'issues' && <IssuesNotesPage />}
-      {activeTab === 'committee' && <CommitteePage />}
+      {activeTab === 'today' && <TodayPage onNavigate={setActiveTab} />}
+      {activeTab === 'minutes' && <MinutesPage onSendToPad={handleSendToPad} />}
+      {activeTab === 'mail' && <MailStudioPage onSendToPad={handleSendToPad} />}
+      {activeTab === 'reports' && (
+        <ReportsPadPage incomingDraft={padDraft} onConsumeDraft={() => setPadDraft(null)} />
+      )}
+      {activeTab === 'ledger' && <LedgerPage onSendToPad={handleSendToPad} />}
     </AppShell>
   );
 };

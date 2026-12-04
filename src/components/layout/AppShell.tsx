@@ -1,22 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  CalendarClock,
-  ClipboardList,
-  Compass,
-  FolderKanban,
+  FileText,
   LogOut,
-  Menu,
-  Palette,
+  Mail,
+  NotebookPen,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
+  Search,
   Sparkles,
-  Users,
+  Sun,
   Wallet,
   X,
 } from 'lucide-react';
 import { useOps } from '../../context/OpsContext';
-import { ROLE_META } from '../../lib/permissions';
 import type { AppTab } from '../../types';
 
 const CS_LOGO_URL =
@@ -30,329 +26,199 @@ interface AppShellProps {
 
 export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, children }) => {
   const {
-    currentUser,
-    profiles,
     mode,
+    session,
+    isAdmin,
     syncing,
     refreshLiveData,
-    switchDemoUser,
+    switchDemoAccount,
     signOut,
     resetDemoData,
     toast,
-    creativeAssets,
-    financeItems,
-    tasksIssues,
+    updates,
+    meetings,
+    mails,
+    reports,
+    transactions,
   } = useOps();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  if (!currentUser) return null;
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
 
-  const pendingApprovalsCount =
-    profiles.filter((p) => p.status === 'pending').length;
-  const readyToPostCount = creativeAssets.filter((a) => a.status === 'approved').length;
-  const pendingFinanceCount = financeItems.filter(
-    (f) => f.status === 'pending_verify' || f.status === 'verified'
-  ).length;
-  const openIssuesCount = tasksIssues.filter((t) => t.status !== 'resolved').length;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+      if (e.key === 'Escape') setSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  if (!session) return null;
 
   const navItems: {
     id: AppTab;
     label: string;
-    short: string;
     icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
   }[] = [
-    { id: 'desk', label: 'Home Desk', short: 'Desk', icon: Compass },
-    { id: 'meetings', label: 'Meetings & MoM', short: 'Meetings', icon: CalendarClock },
-    { id: 'events', label: 'Events & Sessions', short: 'Events', icon: FolderKanban },
-    {
-      id: 'creative',
-      label: 'Designs & Social',
-      short: 'Media',
-      icon: Palette,
-      badge: readyToPostCount > 0 ? readyToPostCount : undefined,
-    },
-    {
-      id: 'finance',
-      label: 'Budget & Fees',
-      short: 'Budget',
-      icon: Wallet,
-      badge: pendingFinanceCount > 0 ? pendingFinanceCount : undefined,
-    },
-    {
-      id: 'issues',
-      label: 'Issues & Notes',
-      short: 'Issues',
-      icon: ClipboardList,
-      badge: openIssuesCount > 0 ? openIssuesCount : undefined,
-    },
-    {
-      id: 'committee',
-      label: 'Committee',
-      short: 'Team',
-      icon: Users,
-      badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
-    },
+    { id: 'today', label: 'Today', icon: Sun },
+    { id: 'minutes', label: 'Minutes', icon: NotebookPen },
+    { id: 'mail', label: 'Mail Studio', icon: Mail },
+    { id: 'reports', label: 'Reports & Pad', icon: FileText },
+    { id: 'ledger', label: 'Ledger', icon: Wallet },
   ];
-
-  const roleInfo = ROLE_META[currentUser.role];
-  const activeMembers = profiles.filter((p) => p.status === 'active');
 
   const handleNav = (tab: AppTab) => {
     onSelectTab(tab);
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  // Global Quick Search Results
+  const q = query.trim().toLowerCase();
+  const searchResults = q
+    ? [
+        ...meetings
+          .filter((m) => m.title.toLowerCase().includes(q) || m.minutes_body.toLowerCase().includes(q))
+          .map((m) => ({ tab: 'minutes' as AppTab, tag: 'Minute', title: m.title })),
+        ...mails
+          .filter((m) => m.title.toLowerCase().includes(q) || m.subject.toLowerCase().includes(q))
+          .map((m) => ({ tab: 'mail' as AppTab, tag: 'Mail', title: m.title })),
+        ...reports
+          .filter((r) => r.title.toLowerCase().includes(q) || r.ref_no.toLowerCase().includes(q))
+          .map((r) => ({ tab: 'reports' as AppTab, tag: 'Pad PDF', title: `${r.ref_no} — ${r.title}` })),
+        ...transactions
+          .filter(
+            (t) =>
+              t.title.toLowerCase().includes(q) ||
+              t.notes.toLowerCase().includes(q) ||
+              t.event_tag.toLowerCase().includes(q) ||
+              t.trx_id.toLowerCase().includes(q)
+          )
+          .map((t) => ({ tab: 'ledger' as AppTab, tag: 'Ledger', title: `${t.title} (${t.event_tag})` })),
+        ...updates
+          .filter((u) => u.title.toLowerCase().includes(q) || u.body.toLowerCase().includes(q))
+          .map((u) => ({ tab: 'today' as AppTab, tag: 'Update', title: u.title })),
+      ].slice(0, 8)
+    : [];
+
   return (
-    <div className="min-h-screen flex bg-[#f8f9fb] text-[#2c3e50]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-72 cs-slate-gradient text-white shrink-0 sticky top-0 h-screen shadow-xl">
-        <div className="p-5 border-b border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-              <img
-                src={CS_LOGO_URL}
-                alt="IEEE CS PUSBC"
-                className="w-full h-full object-contain"
-              />
+    <div className="min-h-screen flex flex-col bg-[#fafaf8] text-[#1c2430] pb-20 md:pb-0">
+      {/* Minimal Editorial Top Header */}
+      <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 sm:h-16 flex items-center justify-between gap-2">
+          {/* Brand */}
+          <button
+            onClick={() => handleNav(isAdmin ? 'today' : 'ledger')}
+            className="flex items-center gap-2 text-left cursor-pointer group min-w-0"
+          >
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#fafaf8] border border-slate-200 p-1 flex items-center justify-center group-hover:border-[#f39c12] transition shrink-0">
+              <img src={CS_LOGO_URL} alt="IEEE CS PUSBC" className="w-full h-full object-contain" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#f39c12]">
+            <div className="leading-tight min-w-0">
+              <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-[#e67e22] truncate">
                 IEEE CS PUSBC
               </p>
-              <h1 className="text-base font-extrabold leading-tight truncate">
-                Chapter Ops Hub
-              </h1>
-              <p className="text-[11px] text-slate-300 truncate">Premier University</p>
+              <p className="text-xs sm:text-sm font-extrabold text-[#1c2430] truncate">
+                Chapter Studio
+              </p>
             </div>
-          </div>
-        </div>
+          </button>
 
-        <nav className="flex-1 p-3.5 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNav(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-                  active
-                    ? 'cs-gradient text-white shadow-lg shadow-orange-500/25 font-semibold'
-                    : 'text-slate-200 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                </span>
-                {item.badge !== undefined && (
-                  <span
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                      active ? 'bg-white/25 text-white' : 'bg-[#f39c12]/20 text-[#f39c12]'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-white/10 space-y-3">
-          <div className="bg-white/8 rounded-xl p-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full cs-gradient flex items-center justify-center font-bold text-sm text-white shrink-0">
-                {currentUser.full_name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate">{currentUser.full_name}</p>
-                <p className="text-[11px] text-[#f39c12] font-medium truncate">{roleInfo.label}</p>
-              </div>
-            </div>
-          </div>
-          {mode === 'live' ? (
-            <button
-              onClick={signOut}
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-slate-200 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Sign Out
-            </button>
-          ) : (
-            <button
-              onClick={resetDemoData}
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-slate-200 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
-        {/* Top Header */}
-        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-8 py-3">
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 rounded-xl bg-slate-100 text-slate-700"
-                aria-label="Open Menu"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-              <div className="lg:hidden flex items-center gap-2">
-                <img src={CS_LOGO_URL} alt="CS" className="w-8 h-8 object-contain" />
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#e67e22]">
-                    IEEE CS PUSBC
-                  </p>
-                  <p className="text-sm font-bold leading-tight">Ops Hub</p>
-                </div>
-              </div>
-              <div className="hidden lg:block">
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#e67e22]">
-                  Connect • Collaborate • Code The Future
-                </p>
-                <p className="text-xs text-slate-500">
-                  Signed in as <span className="font-semibold text-slate-700">{currentUser.full_name}</span> ·{' '}
-                  <span className="font-semibold text-[#2c3e50]">{roleInfo.label}</span>
-                </p>
-              </div>
-            </div>
-
-            {/* Mode Badge & Interactive Role Switcher */}
-            <div className="flex items-center gap-2">
-              {mode === 'demo' ? (
-                <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#e67e22] shrink-0" />
-                  <span className="hidden sm:inline text-[11px] font-semibold text-amber-900">
-                    Preview Role:
-                  </span>
-                  <select
-                    aria-label="Switch demo role"
-                    value={currentUser.id}
-                    onChange={(e) => switchDemoUser(e.target.value)}
-                    className="text-xs font-semibold bg-white border border-amber-200 rounded-lg px-2 py-1 text-[#2c3e50] focus:outline-none focus:ring-2 focus:ring-[#f39c12]"
-                  >
-                    {activeMembers.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {ROLE_META[m.role].short} — {m.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={refreshLiveData}
-                    disabled={syncing}
-                    title="Sync latest updates"
-                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[#e67e22]' : ''}`} />
-                  </button>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Live Sync
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className="flex-1 px-4 lg:px-8 py-6">
-          <div className="max-w-6xl mx-auto">{children}</div>
-        </main>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative w-72 max-w-[85vw] cs-slate-gradient text-white flex flex-col h-full shadow-2xl">
-            <div className="p-4 flex items-center justify-between border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 bg-white rounded-xl p-1">
-                  <img src={CS_LOGO_URL} alt="CS" className="w-full h-full object-contain" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#f39c12]">
-                    IEEE CS PUSBC
-                  </p>
-                  <p className="text-sm font-bold">Ops Hub</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg bg-white/10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                      active ? 'cs-gradient text-white font-semibold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <Icon className="w-4 h-4" />
-                      {item.label}
-                    </span>
-                    {item.badge !== undefined && (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="p-3 border-t border-white/10">
-              {mode === 'demo' ? (
+          {/* Center Minimal Pill Navigation (Desktop) */}
+          <nav className="hidden md:flex items-center gap-1 bg-[#f3f3ef] p-1 rounded-2xl border border-slate-200/60">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
                 <button
-                  onClick={() => {
-                    resetDemoData();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full py-2 rounded-xl bg-white/10 text-xs font-medium flex items-center justify-center gap-2"
+                  key={item.id}
+                  onClick={() => handleNav(item.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                    active
+                      ? 'bg-white text-[#1c2430] shadow-xs ring-1 ring-slate-200/80'
+                      : 'text-slate-500 hover:text-[#1c2430]'
+                  }`}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
+                  <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#e67e22]' : ''}`} />
+                  <span>{item.label}</span>
                 </button>
-              ) : (
+              );
+            })}
+          </nav>
+
+          {/* Right Utilities: Search + 2-Login Switcher/Auth */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#f3f3ef] hover:bg-slate-200/70 text-slate-600 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              title="Quick Search (Ctrl+K)"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline text-[11px] text-slate-400">Ctrl K</span>
+            </button>
+
+            {mode === 'demo' ? (
+              <div className="flex items-center gap-0.5 sm:gap-1 bg-amber-50 border border-amber-200/80 rounded-xl p-0.5 sm:p-1">
+                <button
+                  onClick={() => switchDemoAccount('admin')}
+                  className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition cursor-pointer ${
+                    isAdmin ? 'cs-gradient text-white shadow-xs' : 'text-amber-900 hover:bg-amber-100'
+                  }`}
+                >
+                  Admin
+                </button>
+                <button
+                  onClick={() => switchDemoAccount('treasurer')}
+                  className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition cursor-pointer ${
+                    !isAdmin ? 'cs-gradient text-white shadow-xs' : 'text-amber-900 hover:bg-amber-100'
+                  }`}
+                >
+                  Treasurer
+                </button>
+                <button
+                  onClick={resetDemoData}
+                  title="Reset Demo Data"
+                  className="hidden sm:inline-flex p-1 rounded-lg text-amber-800 hover:bg-amber-100 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                  <Sparkles className="w-3 h-3 text-[#e67e22]" />
+                  {isAdmin ? 'Chair / Admin' : 'Treasurer'}
+                </span>
+                <button
+                  onClick={refreshLiveData}
+                  disabled={syncing}
+                  title="Sync Database"
+                  className="p-2 rounded-xl bg-[#f3f3ef] hover:bg-slate-200 text-slate-600 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[#e67e22]' : ''}`} />
+                </button>
                 <button
                   onClick={signOut}
-                  className="w-full py-2 rounded-xl bg-white/10 text-xs font-medium flex items-center justify-center gap-2"
+                  title="Sign Out"
+                  className="p-2 rounded-xl bg-[#f3f3ef] hover:bg-red-50 hover:text-red-600 text-slate-600 cursor-pointer"
                 >
-                  <LogOut className="w-3.5 h-3.5" /> Sign Out
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </header>
 
-      {/* Mobile Bottom Tab Bar */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1">
-        {navItems.slice(0, 5).map((item) => {
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">{children}</main>
+
+      {/* Mobile Bottom Nav */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1">
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
@@ -364,15 +230,69 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onSelectTab, chil
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5" />
-              <span>{item.short}</span>
+              <span>{item.label.split(' ')[0]}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Global Toast */}
+      {/* Global Quick Search Modal (Ctrl + K) */}
+      {searchOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setSearchOpen(false)}
+          />
+          <div className="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-slate-100">
+              <Search className="w-4 h-4 text-[#e67e22]" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search minutes, mail templates, reports, or transactions..."
+                className="flex-1 text-sm focus:outline-none"
+              />
+              <button
+                onClick={() => setSearchOpen(false)}
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="max-h-72 overflow-y-auto p-2">
+              {!q ? (
+                <p className="text-xs text-slate-400 text-center py-6">
+                  Type to jump to any chapter note, meeting, mail, report, or bKash TrxID.
+                </p>
+              ) : searchResults.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-6">No matching items found.</p>
+              ) : (
+                searchResults.map((res, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => {
+                      handleNav(res.tab);
+                      setSearchOpen(false);
+                      setQuery('');
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-amber-50 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span className="text-xs font-semibold text-[#1c2430] truncate">{res.title}</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                      {res.tag}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Subtle Toast */}
       {toast && (
-        <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 cs-slate-gradient text-white px-4 py-3 rounded-2xl shadow-2xl border border-[#f39c12]/40 text-xs font-semibold flex items-center gap-2.5 animate-fade-in">
+        <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 cs-ink-gradient text-white px-4 py-2.5 rounded-2xl shadow-xl border border-[#f39c12]/40 text-xs font-semibold flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[#f39c12]" />
           <span>{toast}</span>
         </div>
