@@ -15,6 +15,7 @@ export default defineConfig({
         'logos/ieee-cs-pusbc.png',
         'logos/ieee-pusb.jpg',
         'logos/premier-university.jpg',
+        'posters/aiml-bootcamp-2026.jpg',
       ],
       manifest: {
         name: 'IEEE CS PUSBC Studio',

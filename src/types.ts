@@ -41,6 +41,7 @@ export interface ChapterEvent {
   non_ieee_attendees: string;
   microsite_url: string;
   form_url: string;
+  poster_url?: string;
   description: string;
   highlights: string;
   created_at: string;
@@ -107,7 +108,15 @@ export interface PadReport {
     ieee_attendees?: string;
     non_ieee_attendees?: string;
     event_tag?: string;
-    table_rows?: { date: string; description: string; type: 'income' | 'expense'; amount: number }[];
+    table_rows?: {
+      date: string;
+      description: string;
+      type: 'income' | 'expense';
+      amount: number;
+      total_cost?: number;
+      qty_rate?: string;
+      holder?: string;
+    }[];
   };
   signatory_name: string;
   signatory_title: string;
@@ -122,7 +131,11 @@ export interface Transaction {
   title: string;
   event_tag: string;
   category: string;
-  amount_bdt: number;
+  unit_rate?: number | null;
+  quantity?: number | null;
+  total_cost_bdt?: number | null;
+  amount_bdt: number; // Paid (for expense) or Received (for income)
+  holder?: string;
   payment_method: 'bkash' | 'nagad' | 'cash' | 'bank';
   trx_id: string;
   notes: string;

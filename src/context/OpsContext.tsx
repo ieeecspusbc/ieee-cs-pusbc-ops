@@ -12,7 +12,7 @@ import type {
   Transaction,
 } from '../types';
 
-const STORAGE_KEY = 'ieee_cs_pusbc_minimal_v3';
+const STORAGE_KEY = 'ieee_cs_pusbc_minimal_v4';
 const DEMO_ACCOUNT_KEY = 'ieee_cs_pusbc_demo_account_v2';
 
 const DEMO_ACCOUNTS: Record<AccountType, ActiveSession> = {
@@ -181,6 +181,9 @@ export const OpsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const transactions = !txRes.error && txRes.data
           ? (txRes.data as Transaction[]).map((tx) => ({
               ...tx,
+              unit_rate: tx.unit_rate != null ? Number(tx.unit_rate) : null,
+              quantity: tx.quantity != null ? Number(tx.quantity) : null,
+              total_cost_bdt: tx.total_cost_bdt != null ? Number(tx.total_cost_bdt) : null,
               amount_bdt: Number(tx.amount_bdt) || 0,
             }))
           : null;

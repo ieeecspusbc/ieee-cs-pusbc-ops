@@ -200,6 +200,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({ onSendToPad }) => {
           description: `${t.title}${t.notes ? ` (${t.notes})` : ''}`,
           type: t.tx_type,
           amount: t.amount_bdt,
+          total_cost: t.total_cost_bdt != null ? t.total_cost_bdt : t.amount_bdt,
+          qty_rate:
+            t.quantity && t.unit_rate
+              ? `${t.quantity} × ৳${t.unit_rate}`
+              : t.quantity
+                ? `${t.quantity} pcs`
+                : '—',
+          holder: t.holder || '',
         })),
       },
       signatory_name:
@@ -458,28 +466,37 @@ export const EventsPage: React.FC<EventsPageProps> = ({ onSendToPad }) => {
         {active && (
           <div className="lg:col-span-8 min-card p-5 sm:p-6 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold uppercase">
-                    {CATEGORY_LABELS[active.category]}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-400 uppercase">
-                    {active.status}
-                  </span>
+              <div className="flex items-start gap-4 flex-1 min-w-0">
+                {active.poster_url && (
+                  <img
+                    src={active.poster_url}
+                    alt={active.title}
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border border-slate-200 shadow-sm shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold uppercase">
+                      {CATEGORY_LABELS[active.category]}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-400 uppercase">
+                      {active.status}
+                    </span>
+                  </div>
+                  <h2 className="text-xl font-extrabold text-[#1c2430] mt-1">{active.title}</h2>
+                  <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-[#e67e22]" />
+                      {active.start_date}
+                      {active.end_date ? ` → ${active.end_date}` : ''}
+                      {active.event_time ? ` · ${active.event_time}` : ''}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      {active.venue}
+                    </span>
+                  </p>
                 </div>
-                <h2 className="text-xl font-extrabold text-[#1c2430] mt-1">{active.title}</h2>
-                <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#e67e22]" />
-                    {active.start_date}
-                    {active.end_date ? ` → ${active.end_date}` : ''}
-                    {active.event_time ? ` · ${active.event_time}` : ''}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    {active.venue}
-                  </span>
-                </p>
               </div>
 
               {isAdmin && (

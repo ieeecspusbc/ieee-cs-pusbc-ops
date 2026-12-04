@@ -31,6 +31,11 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
   const totalOut = tableRows
     .filter((r) => r.type === 'expense')
     .reduce((sum, r) => sum + r.amount, 0);
+  const totalPlannedOut = tableRows
+    .filter((r) => r.type === 'expense')
+    .reduce((sum, r) => sum + (r.total_cost != null ? r.total_cost : r.amount), 0);
+  const totalVendorDue = Math.max(0, totalPlannedOut - totalOut);
+  const hasExtendedCols = tableRows.some((r) => r.total_cost != null || r.qty_rate);
 
   return (
     <div
@@ -277,16 +282,24 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
-                fontSize: '11px',
+                fontSize: '10px',
                 fontFamily: 'Arial, Helvetica, sans-serif',
               }}
             >
               <thead>
                 <tr style={{ backgroundColor: '#2c3e50', color: '#ffffff' }}>
-                  <th style={{ padding: '7px 8px', textAlign: 'left' }}>Date</th>
-                  <th style={{ padding: '7px 8px', textAlign: 'left' }}>Particulars / Description</th>
-                  <th style={{ padding: '7px 8px', textAlign: 'center' }}>Type</th>
-                  <th style={{ padding: '7px 8px', textAlign: 'right' }}>Amount (BDT)</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'left' }}>Date</th>
+                  <th style={{ padding: '6px 6px', textAlign: 'left' }}>Particulars / Description</th>
+                  {hasExtendedCols && (
+                    <th style={{ padding: '6px 6px', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      Qty × Rate
+                    </th>
+                  )}
+                  <th style={{ padding: '6px 6px', textAlign: 'center' }}>Type</th>
+                  {hasExtendedCols && (
+                    <th style={{ padding: '6px 6px', textAlign: 'right' }}>Total</th>
+                  )}
+                  <th style={{ padding: '6px 6px', textAlign: 'right' }}>Paid / Recv</th>
                 </tr>
               </thead>
               <tbody>
@@ -298,11 +311,19 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
                       borderBottom: '1px solid #e2e8f0',
                     }}
                   >
-                    <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>{row.date}</td>
-                    <td style={{ padding: '6px 8px' }}>{row.description}</td>
+                    <td style={{ padding: '5px 6px', whiteSpace: 'nowrap' }}>{row.date}</td>
+                    <td style={{ padding: '5px 6px' }}>
+                      {row.description}
+                      {row.holder ? ` [${row.holder}]` : ''}
+                    </td>
+                    {hasExtendedCols && (
+                      <td style={{ padding: '5px 6px', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        {row.qty_rate || '—'}
+                      </td>
+                    )}
                     <td
                       style={{
-                        padding: '6px 8px',
+                        padding: '5px 6px',
                         textAlign: 'center',
                         textTransform: 'uppercase',
                         fontWeight: 700,
@@ -311,7 +332,21 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
                     >
                       {row.type}
                     </td>
-                    <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 700 }}>
+                    {hasExtendedCols && (
+                      <td style={{ padding: '5px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        {row.total_cost != null && row.total_cost > 0
+                          ? formatBdt(row.total_cost)
+                          : '—'}
+                      </td>
+                    )}
+                    <td
+                      style={{
+                        padding: '5px 6px',
+                        textAlign: 'right',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       {row.type === 'income' ? '+' : '-'}
                       {formatBdt(row.amount)}
                     </td>
@@ -320,16 +355,21 @@ export const OfficialPadSheet: React.FC<OfficialPadSheetProps> = ({ report, padR
               </tbody>
               <tfoot>
                 <tr style={{ backgroundColor: '#fffbeb', borderTop: '2px solid #f39c12' }}>
-                  <td colSpan={3} style={{ padding: '8px', fontWeight: 700, textAlign: 'right' }}>
-                    Total Income: {formatBdt(totalIn)} &nbsp;|&nbsp; Total Expense:{' '}
-                    {formatBdt(totalOut)} &nbsp;|&nbsp; Net Balance:
+                  <td
+                    colSpan={hasExtendedCols ? 5 : 3}
+                    style={{ padding: '7px 6px', fontWeight: 700, textAlign: 'right' }}
+                  >
+                    Received: {formatBdt(totalIn)} &nbsp;|&nbsp; Paid Out: {formatBdt(totalOut)}
+                    {totalVendorDue > 0 ? ` | Vendor Due: ${formatBdt(totalVendorDue)}` : ''}
+                    &nbsp;|&nbsp; In Fund Now:
                   </td>
                   <td
                     style={{
-                      padding: '8px',
+                      padding: '7px 6px',
                       textAlign: 'right',
                       fontWeight: 800,
                       color: '#111111',
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {formatBdt(totalIn - totalOut)}

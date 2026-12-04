@@ -155,6 +155,14 @@ export const ReportsPadPage: React.FC<ReportsPadPageProps> = ({
         description: `${t.title}${t.notes ? ` — ${t.notes}` : ''}`,
         type: t.tx_type,
         amount: t.amount_bdt,
+        total_cost: t.total_cost_bdt != null ? t.total_cost_bdt : t.amount_bdt,
+        qty_rate:
+          t.quantity && t.unit_rate
+            ? `${t.quantity} × ৳${t.unit_rate}`
+            : t.quantity
+              ? `${t.quantity} pcs`
+              : '—',
+        holder: t.holder || '',
       }));
     const totalIn = rows.filter((r) => r.type === 'income').reduce((s, r) => s + r.amount, 0);
     const totalOut = rows.filter((r) => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
